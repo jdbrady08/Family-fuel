@@ -1915,7 +1915,7 @@ function setupBackgroundPush(){
   if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)||!crypto.subtle){showToast('Install Family Fuel on your Home Screen first.');return;}
   pushSetup=null;
   const modal=document.getElementById('modal');
-  modal.innerHTML='<div class="modal" onclick="if(event.target===this)dismissPushSetup()"><div class="modalbox"><button class="close" onclick="dismissPushSetup()">×</button><h3>Private background alerts</h3><p>Generate your keys on this device. The private key and phone subscription never leave this setup screen unless you copy them. Store them only in your repository Actions secrets, not in chat or source code.</p><p><button class="btn" onclick="generatePushKeys()">Generate notification keys</button></p><label>Already have a VAPID public key? <input id="existingPushKey" autocomplete="off" style="width:100%"></label><button class="btn light" onclick="useExistingPushKey()">Use existing public key</button><div id="pushSetupDetails"></div></div></div>';
+  modal.innerHTML='<div class="modal" onclick="if(event.target===this)dismissPushSetup()"><div class="modalbox"><button class="close" onclick="dismissPushSetup()">×</button><h3>Private background alerts</h3><p>Generate your keys on this device. The private key and phone subscription never leave this setup screen unless you copy them. Store them only in your repository Actions secrets, not in chat or source code.</p><p><button class="btn" onclick="generatePushKeys()">Generate notification keys</button></p><label>Already have a VAPID public key? <input id="existingPushKey" autocomplete="off" style="width:100%"></label><button class="btn light" onclick="useExistingPushKey()">Use existing public key</button><p><button class="btn light" onclick="recoverPushPublicKey()">Recover existing notification public key</button></p><div id="pushSetupDetails"></div></div></div>';
   modal.classList.remove('hide');
 }
 function dismissPushSetup(){pushSetup=null;document.getElementById('modal').innerHTML='';closeModal();}
@@ -1928,6 +1928,17 @@ async function generatePushKeys(){
     const pub=await crypto.subtle.exportKey('raw',pair.publicKey), priv=await crypto.subtle.exportKey('jwk',pair.privateKey);
     pushSetup={public:pushKeyEncode(new Uint8Array(pub)),private:priv.d};
     renderPushSetup();
+  }catch(e){showToast(e.message);}
+}
+async function recoverPushPublicKey(){
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=await reg?.pushManager.getSubscription();
+    const raw=new Uint8Array(sub?.options?.applicationServerKey||[]);
+    if(raw.length!==65||raw[0]!==4)throw Error('No recoverable public key on this device.');
+    pushSetup={public:pushKeyEncode(raw),subscription:JSON.stringify(sub.toJSON())};
+    renderPushSetup();
+    showToast('Existing public key recovered. Copy FF_VAPID_PUBLIC into GitHub.');
   }catch(e){showToast(e.message);}
 }
 function useExistingPushKey(){
