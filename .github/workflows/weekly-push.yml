@@ -1,0 +1,25 @@
+name: Family Fuel weekly push
+on:
+  push:
+    branches: [main]
+    paths: [weekly-sales.json]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --ignore-scripts web-push@3.6.7
+      - name: Send notification if configured
+        env:
+          PUSH_SUBSCRIPTION: ${{ secrets.FF_PUSH_SUBSCRIPTION }}
+          VAPID_PUBLIC: ${{ secrets.FF_VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.FF_VAPID_PRIVATE }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' }}
+        run: node scripts/weekly-push.cjs
