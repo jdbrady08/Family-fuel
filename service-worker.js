@@ -1,4 +1,4 @@
-const CACHE_NAME = 'family-fuel-shell-v19';
+const CACHE_NAME = 'family-fuel-shell-v20';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/maskable-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -20,4 +20,13 @@ self.addEventListener('fetch', event => {
     return;
   }
   event.respondWith(caches.match(req).then(cached => cached || fetch(req)));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list => {
+    const url = new URL('./', self.registration.scope).href;
+    const client = list.find(c => c.url.startsWith(self.registration.scope));
+    return client ? client.navigate(url).then(c => c && c.focus()) : clients.openWindow(url);
+  }));
 });
