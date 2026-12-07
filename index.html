@@ -1915,7 +1915,7 @@ function setupBackgroundPush(){
   if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)||!crypto.subtle){showToast('Install Family Fuel on your Home Screen first.');return;}
   pushSetup=null;
   const modal=document.getElementById('modal');
-  modal.innerHTML='<div class="modal" onclick="if(event.target===this)dismissPushSetup()"><div class="modalbox"><button class="close" onclick="dismissPushSetup()">×</button><h3>Private background alerts</h3><p>Generate your keys on this device. The private key and phone subscription never leave this setup screen unless you copy them. Store them only in your repository Actions secrets, not in chat or source code.</p><p><button class="btn" onclick="generatePushKeys()">Generate notification keys</button></p><label>Already have a VAPID public key? <input id="existingPushKey" autocomplete="off" style="width:100%"></label><button class="btn light" onclick="useExistingPushKey()">Use existing public key</button><p><button class="btn light" onclick="recoverPushPublicKey()">Recover existing notification public key</button></p><div id="pushSetupDetails"></div></div></div>';
+  modal.innerHTML='<div class="modal" onclick="if(event.target===this)dismissPushSetup()"><div class="modalbox"><button class="close" onclick="dismissPushSetup()">×</button><h3>Private background alerts</h3><p>Generate your keys on this device. The private key and phone subscription never leave this setup screen unless you copy them. Store them only in your repository Actions secrets, not in chat or source code.</p><p><button class="btn" onclick="generatePushKeys()">Generate notification keys</button></p><label>Already have a VAPID public key? <input id="existingPushKey" autocomplete="off" style="width:100%"></label><button class="btn light" onclick="useExistingPushKey()">Use existing public key</button><p><button class="btn light" onclick="recoverPushPublicKey()">Recover existing notification public key</button></p><p><button class="btn light" onclick="resetPushEnrollment()">Reset notification setup</button></p><div id="pushSetupDetails"></div></div></div>';
   modal.classList.remove('hide');
 }
 function dismissPushSetup(){pushSetup=null;document.getElementById('modal').innerHTML='';closeModal();}
@@ -1926,8 +1926,24 @@ async function generatePushKeys(){
     if(await reg.pushManager.getSubscription())throw Error('A subscription already exists. Use its original public key instead of generating a new one.');
     const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
     const pub=await crypto.subtle.exportKey('raw',pair.publicKey), priv=await crypto.subtle.exportKey('jwk',pair.privateKey);
-    pushSetup={public:pushKeyEncode(new Uint8Array(pub)),private:priv.d};
+    const publicKey=pushKeyEncode(new Uint8Array(pub)), privateKey=priv.d;
+    if(pub.byteLength!==65||new Uint8Array(pub)[0]!==4||!privateKey||pushKeyDecode(privateKey).length!==32)throw Error('Generated keys failed validation.');
+    const message=new Uint8Array([70,70]);
+    const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},pair.privateKey,message);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pair.publicKey,signature,message))throw Error('Key pair validation failed.');
+    pushSetup={public:publicKey,private:privateKey};
     renderPushSetup();
+  }catch(e){showToast(e.message);}
+}
+async function resetPushEnrollment(){
+  if(!confirm('Reset notifications only? Existing notification credentials will need replacing. Recipes and meal plans are unchanged.'))return;
+  try{
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg)throw Error('App is still starting.');
+    const sub=await reg.pushManager.getSubscription();
+    if(sub && !(await sub.unsubscribe()))throw Error('Could not remove old subscription.');
+    pushSetup=null;
+    await generatePushKeys();
   }catch(e){showToast(e.message);}
 }
 async function recoverPushPublicKey(){
@@ -1954,7 +1970,7 @@ function renderPushSetup(){
 }
 async function copyPushValue(name){
   const value=pushSetup?.[name];if(!value)return;
-  try{await navigator.clipboard.writeText(value);showToast('Copied. Paste directly into the matching GitHub secret.');}catch{showToast('Clipboard unavailable. Try using the installed app.');}
+  try{await navigator.clipboard.writeText(value);showToast('Copied '+({public:'FF_VAPID_PUBLIC',private:'FF_VAPID_PRIVATE',subscription:'FF_PUSH_SUBSCRIPTION'}[name])+'. Paste into that exact secret.');}catch{showToast('Clipboard unavailable. Try using the installed app.');}
 }
 async function subscribePushDevice(){
   if(!pushSetup)return;
