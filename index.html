@@ -1848,9 +1848,9 @@ function saleBoard() {
   <p><label>Nutrition priority <input type="number" min="50" max="100" name="weight" value="${esc(saleSettings.weight)}">%; remaining weight favors discounts.</label></p>
   <label>Offers — one per line, separated by |<textarea name="offers" rows="6" style="width:100%" placeholder="salmon | 5.99 | 9.99 | lb | 2026-12-09 | 2026-12-15 | clip coupon">${esc(saleSettings.offers.map(o=>[o.term,o.price,o.regular,o.unit,o.from,o.until,o.note].join(' | ')).join('\n'))}</textarea></label>
   <small>Ingredient | sale price | comparable regular price | unit | first valid date | last valid date | coupon/limit notes. Prices are manually confirmed; no live price feed.</small>
-  <p><button class="btn" type="submit">Save offers & build draft</button> <button type="button" class="btn light" onclick="enablePlanNotifications()">Enable plan alerts</button></p>
+  <p><button type="button" class="btn light" onclick="fetchWeeklySales(true)">Import researched sales</button> <button class="btn" type="submit">Save offers & build draft</button> <button type="button" class="btn light" onclick="enablePlanNotifications()">Enable plan alerts</button></p>
   </form><p>${activeSales().length} offers valid on your chosen pickup date.</p>
-  <small>Alerts work when a draft is generated while the app is open; background push is not connected.</small></section>`;
+  <small>Research is imported from the public weekly sales feed. Background alerts require one-time setup. <button type="button" class="link" onclick="setupBackgroundPush()">Set up background alerts</button></small></section>`;
 }
 function saveSales(event) {
   event.preventDefault();
@@ -1883,9 +1883,53 @@ async function notifyPlanReady(){
   try {const reg=await navigator.serviceWorker.getRegistration(); if(reg){await reg.showNotification('Your Family Fuel plan is ready',{body:'Review dinners, lunches and grocery lists.',tag, data:{url:'./'}});localStorage.setItem('familyFuel.lastAlert',tag);}}catch{}
 }
 
+
+const WEEKLY_FEED='https://raw.githubusercontent.com/jdbrady08/Family-fuel/main/weekly-sales.json';
+async function fetchWeeklySales(manual=false){
+  try{
+    const r=await fetch(WEEKLY_FEED,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(!r.ok) throw Error('feed unavailable');
+    const f=await r.json(), today=dateKey(new Date()), week=availableWeek();
+    if(f.store!=='Trophy Club Tom Thumb'||!Array.isArray(f.offers)||f.pickup<today||f.pickup<week||f.pickup>dateKey(weekDate(week,6)))throw Error('No current ad');
+    const valid = d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&dateKey(weekDate(d))===d;
+    if(!valid(f.pickup)||!valid(f.published)||f.published>today||!f.offers.length||f.offers.length>100)throw Error('Invalid feed');
+    if(!manual && localStorage.getItem('familyFuel.feed')===f.published+'|'+f.pickup)return;
+    const offers=f.offers.filter(o=>typeof o.term==='string'&&o.term.length<=100&&typeof o.unit==='string'&&o.unit.length<=30&&Number.isFinite(o.price)&&o.price>0&&Number.isFinite(o.regular)&&o.regular>o.price&&valid(o.from)&&valid(o.until)&&o.from<=f.pickup&&o.until>=f.pickup&&typeof o.note==='string'&&o.note.length<=500);
+    if(!offers.length)throw Error('No verified offers');
+    if(!manual && saleSettings.pickup===f.pickup && saleSettings.offers.length && !localStorage.getItem('familyFuel.feed'))return;
+    if(manual && !confirm('Import '+offers.length+' researched offers for '+f.pickup+'? Existing offers for other products will be retained.'))return;
+    const existing=saleSettings.offers.filter(o=>o.from<=f.pickup&&o.until>=f.pickup);
+    const merged=[...new Map([...existing,...offers].map(o=>[o.term.toLowerCase()+'|'+o.unit.toLowerCase(),o])).values()];
+    const next={...saleSettings,pickup:f.pickup,offers:merged};
+    localStorage.setItem(SALES_KEY,JSON.stringify(next));saleSettings=next;
+    localStorage.setItem('familyFuel.feed',f.published+'|'+f.pickup);
+    if(week>weekStart){weeklyDraft=draftWeek(week,meals,lunchSelection);render();notifyPlanReady();}
+    else render();
+    if(manual)showToast('Researched sales imported.');
+  }catch(e){if(manual)showToast('No current verified sales feed. Paste offers manually.');}
+}
+async function setupBackgroundPush(){
+  if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)){showToast('Install Family Fuel on your Home Screen first.');return;}
+  const key=prompt('Enter your Family Fuel VAPID public key (from private setup).');
+  if(!key)return;
+  try{
+    const raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=')),c=>c.charCodeAt(0));
+    if(raw.length!==65||raw[0]!==4)throw Error('Invalid public key');
+    if(await Notification.requestPermission()!=='granted')return;
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg)throw Error('Service worker not ready');
+    const existing=await reg.pushManager.getSubscription();
+    if(existing && String(new Uint8Array(existing.options.applicationServerKey))!==String(raw))throw Error('Existing subscription uses different key');
+    const sub=existing||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+    const value=JSON.stringify(sub.toJSON());
+    try{await navigator.clipboard.writeText(value);showToast('Private subscription copied. Save it as FF_PUSH_SUBSCRIPTION in GitHub Secrets.');}catch{prompt('Copy this private subscription into GitHub Secrets. Do not post it publicly.',value);}
+  }catch(e){showToast('Background setup failed: '+e.message);}
+}
+
 loadState();
 if (!refreshWeeklyDraft()) render();
-window.addEventListener('focus', () => refreshWeeklyDraft());
+fetchWeeklySales();
+window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') refreshWeeklyDraft();
 });
