@@ -3,7 +3,8 @@ const push = require('web-push');
 const crypto = require('node:crypto');
 let stage = 'configuration';
 (async () => {
-  const { PUSH_SUBSCRIPTION, VAPID_PUBLIC, VAPID_PRIVATE, TEST } = process.env;
+  const { PUSH_SUBSCRIPTION, TEST } = process.env;
+  let { VAPID_PUBLIC, VAPID_PRIVATE } = process.env;
   if (!PUSH_SUBSCRIPTION || !VAPID_PUBLIC || !VAPID_PRIVATE) {
     console.log('Push not configured; skipping.'); return;
   }
@@ -19,8 +20,17 @@ let stage = 'configuration';
   if(endpoint.protocol !== 'https:' || !(endpoint.hostname.endsWith('.push.apple.com') || endpoint.hostname === 'fcm.googleapis.com' || endpoint.hostname.endsWith('.mozilla.com'))) throw Error('Unsupported endpoint');
   stage = 'subscription keys';
   if (!subscription.keys || !/^[A-Za-z0-9_-]+={0,2}$/.test(subscription.keys.p256dh || '') || !/^[A-Za-z0-9_-]+={0,2}$/.test(subscription.keys.auth || '') || Buffer.from(subscription.keys.p256dh,'base64url').length !== 65 || Buffer.from(subscription.keys.auth,'base64url').length !== 16) throw Error('Invalid subscription keys');
-  stage = 'VAPID key format';
-  if (!/^[A-Za-z0-9_-]+$/.test(VAPID_PUBLIC) || !/^[A-Za-z0-9_-]+$/.test(VAPID_PRIVATE) || Buffer.from(VAPID_PUBLIC,'base64url').length !== 65 || Buffer.from(VAPID_PRIVATE,'base64url').length !== 32) throw Error('Invalid VAPID format');
+  function normalizeKey(value, size) {
+    const clean = value.trim();
+    if (!/^[A-Za-z0-9_+/-]+={0,2}$/.test(clean)) throw Error('Invalid key encoding');
+    const bytes = Buffer.from(clean,'base64url');
+    if (bytes.length !== size || (size === 65 && bytes[0] !== 4)) throw Error('Invalid key size');
+    return bytes.toString('base64url');
+  }
+  stage = 'VAPID public key format';
+  VAPID_PUBLIC = normalizeKey(VAPID_PUBLIC,65);
+  stage = 'VAPID private key format';
+  VAPID_PRIVATE = normalizeKey(VAPID_PRIVATE,32);
   stage = 'VAPID key pair';
   const ecdh = crypto.createECDH('prime256v1');
   ecdh.setPrivateKey(Buffer.from(VAPID_PRIVATE,'base64url'));
