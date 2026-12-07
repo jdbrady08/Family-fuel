@@ -903,8 +903,7 @@ function weekDate(key, offset = 0) {
 
 function availableWeek(now = new Date()) {
   const weekday = now.getDay();
-  const sundayAfterEight = weekday === 0 && now.getHours() >= 8;
-  const offset = sundayAfterEight ? 1 : -(weekday + 6) % 7;
+  const offset = weekday === 2 && now.getHours() >= 15 ? 1 : -((weekday + 4) % 7 || (weekday===2?6:0));
   return dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 12));
 }
 
@@ -914,12 +913,12 @@ function weekLabel(key) {
 
 function validWeekKey(key) {
   return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
-    dateKey(weekDate(key)) === key && weekDate(key).getDay() === 1;
+    dateKey(weekDate(key)) === key && [1,3].includes(weekDate(key).getDay());
 }
 
 function scheduleDinners(selection, week) {
   return selection.map((recipe, i) => ({
-    ...recipe, day: weekdays[i], date: shortDate.format(weekDate(week, i)),
+    ...recipe, day: ['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()], date: shortDate.format(weekDate(week, i)),
   }));
 }
 
@@ -935,7 +934,7 @@ function draftWeek(week, previousMeals, previousLunches) {
   const previous = new Set(previousMeals.map(meal => meal.name));
   const queued = queuedImports().slice(0, 5);
   const queuedNames = new Set(queued.map(recipe => recipe.name));
-  const candidates = dinnerCatalog.filter(recipe => !queuedNames.has(recipe.name))
+  const candidates = [...new Map([...dinnerCatalog, ...recipeLibrary.filter(r=>recipeCategory(r)==='dinner' && !r.queueKey)].map(r=>[r.name,r])).values()].filter(recipe => !queuedNames.has(recipe.name))
     .map(recipe => ({recipe, nutrients: dinnerNutrients(recipe), fresh: !previous.has(recipe.name)}));
   const comparable = [...weekHistory, snapshotWeek()].filter(record => !record.importedWithUnknowns);
   const priorities = recurringGaps(comparable);
@@ -959,7 +958,7 @@ function draftWeek(week, previousMeals, previousLunches) {
     let bestRank = -Infinity;
     candidates.forEach((candidate, i) => {
       if (preferFresh && !candidate.fresh) return;
-      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis]));
+      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients);
       if (rank > bestRank) {
         bestIndex = i;
         bestRank = rank;
@@ -1025,7 +1024,7 @@ function refreshWeeklyDraft(now = new Date()) {
   const available = availableWeek(now);
   if (available <= weekStart || weeklyDraft?.week === available) return false;
   weeklyDraft = draftWeek(available, meals, lunchSelection);
-  render();
+  render(); notifyPlanReady();
   return true;
 }
 
@@ -1037,7 +1036,7 @@ function weeklyDraftView() {
     ${weeklyDraft.priorities.length ? `<p>Prioritized from recent weeks · ${weeklyDraft.priorities.map(({i}) => nutrientTargets[i][0]).join(', ')}</p>` : ''}
     ${weeklyDraft.importKeys.length ? `<p>${weeklyDraft.importKeys.length} saved import${weeklyDraft.importKeys.length === 1 ? '' : 's'} in this draft.</p>` : ''}
     <details><summary>Preview meals</summary><h4>Dinners</h4><ol>
-      ${weeklyDraft.meals.map(meal => `<li>${esc(meal.name)}</li>`).join('')}
+      ${weeklyDraft.meals.map(meal => `<li>${esc(meal.name)}${matchedSales(meal.ingredients).length?' · Sale match: '+esc(matchedSales(meal.ingredients).map(o=>o.term).join(', ')):''}</li>`).join('')}
     </ol><h4>Lunches</h4><ul>
       ${weeklyDraft.lunchSelection.map(i => `<li>${esc(allLunches[i][0])}</li>`).join('')}
     </ul></details><p>Starting this plan saves the outgoing week’s nutrient scores in History and starts a new checklist.</p>
@@ -1066,7 +1065,7 @@ function startWeeklyPlan() {
 
 function saveWeek(){persistState();showToast('Family Fuel changes saved on this device.')}
 function resetWeek(){if(!confirm('Clear this saved plan and its checkmarks from this device?'))return;localStorage.removeItem(STORAGE_KEY);location.reload()}
-function menuView(){return `${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>Five flavor-forward dinners · serves 7 · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>Four low-effort ideas · serves 3–4 · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>`}
+function menuView(){return `${saleBoard()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>Five flavor-forward dinners · serves 7 · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>Four low-effort ideas · serves 3–4 · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>`}
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
@@ -1137,6 +1136,7 @@ function groceryIngredient(line) {
 }
 
 function defaultGroceryStore(term) {
+  if(matchedSales([term]).length) return 'tomthumb';
   const freshProteins = /\b(?:salmon|trout|shrimp|mussels|chicken (?:breasts?|thighs?)|ground turkey|beef chuck)\b/i;
   return freshProteins.test(term) && !/\b(?:canned|frozen|leftover|cooked chicken)\b/i.test(term)
     ? 'tomthumb' : 'walmart';
@@ -1272,6 +1272,7 @@ function shopView() {
         <label class="shopitem ${done ? 'done' : ''}"><input id="grocery-check-${index}" type="checkbox"
           ${done ? 'checked' : ''} onchange="checkGrocery(${index},this.checked)"><span>${esc(label)}</span></label>
         <small>${esc(meal)}</small>
+        ${matchedSales([name]).map(o=>`<small>Tom Thumb: ${o.price.toFixed(2)}/${esc(o.unit)} · through ${esc(o.until)} · ${esc(o.note)}</small>`).join('')}
         <div class="grocery-actions">
           <select id="grocery-store-${index}" aria-label="Store for ${esc(name)}" onchange="moveGrocery(${index},this.value)">
             ${Object.entries(groceryStores).map(([value, retailer]) =>
@@ -1821,6 +1822,65 @@ function useSavedRecipe(event, id) {
   persistState();
   setView('recipes');
   showToast('Added to ' + existing.day + '. Dinner and shopping list updated.');
+}
+
+
+const SALES_KEY = 'familyFuel.sales.v1';
+let saleSettings = {pickup:'', weight:65, offers:[]};
+try { const saved = JSON.parse(localStorage.getItem(SALES_KEY)); if(saved && Array.isArray(saved.offers)) saleSettings = saved; } catch {}
+function saleWords(value) { return String(value).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(w=>w.length>3?w.replace(/s$/,''):w); }
+function saleMatch(line, term) {
+  const words = saleWords(groceryIngredient(line).name);
+  const target = saleWords(term);
+  return target.length > 0 && target.every(w=>words.includes(w));
+}
+function activeSales(pickup = saleSettings.pickup) {
+  return pickup && pickup>=dateKey(new Date()) ? saleSettings.offers.filter(o=>o.from<=pickup && pickup<=o.until) : [];
+}
+function matchedSales(lines) { return activeSales().filter(o=>lines.some(line=>saleMatch(line,o.term))); }
+function saleValue(lines) { return Math.min(2,matchedSales(lines).reduce((s,o)=>s+Math.min(1,Math.max(0,(o.regular-o.price)/o.regular)),0)); }
+function saleBoard() {
+  return `<section class="panel" style="margin-top:16px"><h3>Shop the Tuesday ad</h3>
+  <p>Trophy Club Tom Thumb · pickup · <a href="https://www.tomthumb.com/weeklyad" target="_blank" rel="noopener noreferrer">Open weekly ad</a></p>
+  <p>Enter only matching package/unit prices. Confirm for U coupons, purchase limits and availability at checkout.</p>
+  <form onsubmit="saveSales(event)">
+  <label>Pickup date <input type="date" name="pickup" required value="${esc(saleSettings.pickup || availableWeek())}"></label>
+  <p><label>Nutrition priority <input type="number" min="50" max="100" name="weight" value="${esc(saleSettings.weight)}">%; remaining weight favors discounts.</label></p>
+  <label>Offers — one per line, separated by |<textarea name="offers" rows="6" style="width:100%" placeholder="salmon | 5.99 | 9.99 | lb | 2026-12-09 | 2026-12-15 | clip coupon">${esc(saleSettings.offers.map(o=>[o.term,o.price,o.regular,o.unit,o.from,o.until,o.note].join(' | ')).join('\n'))}</textarea></label>
+  <small>Ingredient | sale price | comparable regular price | unit | first valid date | last valid date | coupon/limit notes. Prices are manually confirmed; no live price feed.</small>
+  <p><button class="btn" type="submit">Save offers & build draft</button> <button type="button" class="btn light" onclick="enablePlanNotifications()">Enable plan alerts</button></p>
+  </form><p>${activeSales().length} offers valid on your chosen pickup date.</p>
+  <small>Alerts work when a draft is generated while the app is open; background push is not connected.</small></section>`;
+}
+function saveSales(event) {
+  event.preventDefault();
+  const f = new FormData(event.currentTarget);
+  const offers = [];
+  for(const line of String(f.get('offers')).split('\n').filter(l=>l.trim())) {
+    const [term,p,r,unit,from,until,...notes] = line.split('|').map(x=>x.trim());
+    const price=Number(p), regular=Number(r);
+    const validDate = d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'') && dateKey(weekDate(d))===d;
+    if(!term || !unit || !p || !r || !Number.isFinite(price) || price<=0 || !Number.isFinite(regular) || regular<=price || !validDate(from) || !validDate(until) || from>until) {showToast('Check offer format, comparable prices and dates.');return;}
+    offers.push({term,price,regular,unit,from,until,note:notes.join(' | ')});
+  }
+  const next={pickup:String(f.get('pickup')),weight:Number(f.get('weight')),offers};
+  if(!Number.isFinite(next.weight)||next.weight<50||next.weight>100)return;
+  try{localStorage.setItem(SALES_KEY,JSON.stringify(next));}catch{showToast('Could not save offers.');return;}
+  saleSettings=next;
+  const week=availableWeek();
+  if(week<=weekStart){render();showToast('Offers saved. Next draft opens Tuesday afternoon.');return;}
+  weeklyDraft=draftWeek(week,meals,lunchSelection);
+  render(); notifyPlanReady(); showToast('Sale-aware draft ready to review.');
+}
+async function enablePlanNotifications(){
+  if(!('Notification' in window)||!('serviceWorker' in navigator)){showToast('Alerts unavailable here. Add Family Fuel to Home Screen.');return;}
+  try { const permission=await Notification.requestPermission(); showToast(permission==='granted'?'Plan alerts enabled.':'Notification permission not granted.'); if(permission==='granted'&&weeklyDraft)notifyPlanReady(); } catch {showToast('Unable to enable alerts.');}
+}
+async function notifyPlanReady(){
+  if(!weeklyDraft || !('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
+  const tag='family-fuel-'+weeklyDraft.week;
+  if(localStorage.getItem('familyFuel.lastAlert')===tag)return;
+  try {const reg=await navigator.serviceWorker.getRegistration(); if(reg){await reg.showNotification('Your Family Fuel plan is ready',{body:'Review dinners, lunches and grocery lists.',tag, data:{url:'./'}});localStorage.setItem('familyFuel.lastAlert',tag);}}catch{}
 }
 
 loadState();
