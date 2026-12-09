@@ -42,6 +42,8 @@ const allLunches=[['Greek yogurt power bowls','Greek yogurt, berries, toasted oa
  ['Sardine and tomato sandwiches', 'Layer sardines, sliced tomato and greens on whole-wheat bread with a squeeze of lime.', '8 min', ''],
  ['Chicken and avocado toast', 'Top toast with leftover chicken, smashed avocado and radishes.', '8 min', '']
 ];
+const publishedLunchStart = allLunches.length;
+allLunches.push(...[["Sardine and avocado toast","Mash avocado with lemon; top toast with sardines.","5 min",""],["Greek yogurt, berry and walnut bowls","Divide yogurt, berries, bananas and walnuts among four bowls.","3 min",""],["Leftover carnitas bowls","Reheat reserved pork, beans and rice; top with cabbage.","5 min",""],["Greek yogurt egg salad sandwiches","Mash boiled eggs with yogurt and mustard; serve on bread with mandarins.","5 min",""]]);
 let lunchSelection = [0, 1, 2, 3];
 
 let additions=[];let dismissedRecs=[];let checked={};let eaten={};let current='menu';
@@ -85,6 +87,7 @@ const lunchGroceries = [
   ['Sardines','Tomatoes','Leafy greens','Whole-wheat bread','Lime'],
   ['Cooked chicken (or leftovers)','Avocado','Whole-wheat bread','Radishes'],
 ];
+lunchGroceries.push(...[["4 cans sardines","2 avocados","8 slices whole-grain bread","1 lemon"],["4 cups Greek yogurt","12 oz berries","2 bananas","1/2 cup walnuts"],["1 can black beans","1 cup dry brown rice"],["8 eggs","1/2 cup Greek yogurt","mustard","8 slices whole-grain bread","3 lb mandarins"]]);
 function showToast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');setTimeout(()=>t.classList.add('hide'),2100)}
 function setView(v){current=v;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));render()}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
@@ -208,6 +211,7 @@ const lunchPortions = [[[170903, 170], [171711, 75], [169705, 30], [170556, 10],
   [[175139,70],[170457,65],[169249,25],[172688,56],[168155,10]],
   [[173627,100],[171705,60],[172688,56],[169276,35]]
 ];
+lunchPortions.push([[175139,60],[171705,60],[172688,56]],[[170903,170],[171711,75],[173944,60]],[[168153,75],[170287,100]],[[173424,100],[170903,30],[172688,56]]);
 const coachPortions = {
   "beans": [[168153, 75], [170556, 10]],
   "yogurt": [[171284, 170], [171711, 75]],
@@ -881,7 +885,8 @@ for (const lunch of extraLunches) {
   lunchGroceries.push(lunch.groceries);
 }
 
-const dinnerCatalog = [...meals.map(meal => ({...meal})),
+const publishedDec9 = [{"name":"Michoacán-style carnitas","cuisine":"MEXICAN","time":"3–4 hr","desc":"Citrus pork, black beans, avocado and cabbage slaw","ingredients":["6 lb bone-in pork shoulder","2 oranges","2 limes","1 onion","6 garlic cloves","21 corn tortillas","2 cans black beans","1/2 cabbage","3 avocados","cilantro","oregano","cumin"],"steps":["Rub pork with garlic, salt, oregano and cumin. Add citrus and onion; cover and roast at 300°F until shreddable.","Remove bone and excess fat; broil shredded pork until crisp. Reserve 1 lb cooked pork for lunch.","Serve with beans, tortillas, avocado and lime cabbage slaw."],"tags":["Fiber","Thiamine","Vitamin C"],"img":"","cost":"Price unverified","day":"WED","date":"Dec 9","imported":true,"category":"dinner"},{"name":"Korean gochujang chicken","cuisine":"KOREAN","time":"40 min","desc":"Brown rice, sesame broccoli and carrots","ingredients":["3 lb chicken breasts","3 cups dry brown rice","2 lb broccoli","1 lb carrots","3 tbsp gochujang","3 tbsp reduced-sodium soy sauce","2 tbsp honey","sesame oil","garlic","ginger","sesame seeds"],"steps":["Slice chicken and marinate with sauce, honey, garlic and ginger.","Griddle until 165°F. Steam or roast vegetables; serve with rice and sesame."],"tags":["Protein","Vitamin A","Vitamin K"],"img":"","cost":"Price unverified","day":"THU","date":"Dec 10","imported":true,"category":"dinner"},{"name":"Mediterranean lemon salmon","cuisine":"MEDITERRANEAN","time":"45 min","desc":"Herbed lentils, spinach and roasted carrots","ingredients":["2.5 lb salmon","1 lb dry lentils","8 oz fresh spinach","1 lb carrots","2 lemons","3 garlic cloves","parsley","olive oil"],"steps":["Cook lentils and toss with spinach, parsley, lemon and oil.","Roast carrots at 425°F; roast seasoned salmon until 145°F."],"tags":["Omega-3","Vitamin D","Folate"],"img":"","cost":"Price unverified","day":"FRI","date":"Dec 11","imported":true,"category":"dinner"},{"name":"Italian beef and mushroom ragù","cuisine":"ITALIAN","time":"80 min","desc":"Whole-wheat rigatoni and green salad","ingredients":["2 lb ground beef","16 oz mushrooms","2 carrots","1 onion","2 celery stalks","4 garlic cloves","2 cans crushed tomatoes","1.5 lb whole-wheat pasta","5 oz Parmesan","10 oz salad greens"],"steps":["Brown beef and drain fat. Sauté chopped vegetables and mushrooms.","Add tomatoes and simmer 45 minutes; toss with pasta and Parmesan. Serve salad."],"tags":["Iron","Zinc","Vitamin B12"],"img":"","cost":"Price unverified","day":"MON","date":"Dec 14","imported":true,"category":"dinner"},{"name":"Indian chicken saag","cuisine":"INDIAN","time":"50 min","desc":"Spinach, chickpeas, basmati and yogurt","ingredients":["3 lb chicken breasts","24 oz frozen spinach","2 cans chickpeas","1 onion","garlic","ginger","1 cup Greek yogurt","3 cups dry basmati rice","garam masala","cumin","turmeric"],"steps":["Freeze chicken on pickup day if cooking later; thaw in refrigerator.","Sauté onion, garlic, ginger and spices. Brown chicken; add spinach and chickpeas; simmer to 165°F.","Reduce heat and stir in yogurt; serve with rice."],"tags":["Folate","Calcium","Magnesium"],"img":"","cost":"Price unverified","day":"TUE","date":"Dec 15","imported":true,"category":"dinner"}];
+const dinnerCatalog = [...publishedDec9,...meals.map(meal => ({...meal})),
   ...mealAlternates.map(meal => ({...meal, img: ''})), ...extraDinners];
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 const shortDate = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'});
@@ -918,11 +923,13 @@ function validWeekKey(key) {
 
 function scheduleDinners(selection, week) {
   return selection.map((recipe, i) => ({
-    ...recipe, day: ['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()], date: shortDate.format(weekDate(week, i)),
+    ...recipe, ...(week==='2026-12-09' && publishedDec9.some(m=>m.name===recipe.name) ? {day:recipe.day,date:recipe.date} : {day: ['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()], date: shortDate.format(weekDate(week, i))}),
   }));
 }
 
 function draftWeek(week, previousMeals, previousLunches) {
+  if(week==='2026-12-09') return {week,meals:publishedDec9.map(m=>({...m})),lunchSelection:[0,1,2,3].map(i=>publishedLunchStart+i),score:0,priorities:[],importKeys:[],published:true};
+
   const [year, month, day] = week.split('-').map(Number);
   const weekNumber = Math.floor(Date.UTC(year, month - 1, day) / (7 * 24 * 60 * 60 * 1000));
   const lunchStart = ((weekNumber * 2) % allLunches.length + allLunches.length) % allLunches.length;
@@ -1032,7 +1039,7 @@ function weeklyDraftView() {
   if (!weeklyDraft) return '';
   return `<section class="panel" style="margin-top:16px">
     <h3>New plan for ${weekLabel(weeklyDraft.week)}</h3>
-    <p>Five dinners and four quick lunches · projected score <strong>${esc(formatCoverage(weeklyDraft.score))} / 100</strong></p>
+    <p>Five dinners and four quick lunches · ${weeklyDraft.published?'Nutrition estimates incomplete · prices unverified':`projected score <strong>${esc(formatCoverage(weeklyDraft.score))} / 100</strong>`}</p>
     ${weeklyDraft.priorities.length ? `<p>Prioritized from recent weeks · ${weeklyDraft.priorities.map(({i}) => nutrientTargets[i][0]).join(', ')}</p>` : ''}
     ${weeklyDraft.importKeys.length ? `<p>${weeklyDraft.importKeys.length} saved import${weeklyDraft.importKeys.length === 1 ? '' : 's'} in this draft.</p>` : ''}
     <details><summary>Preview meals</summary><h4>Dinners</h4><ol>
@@ -1136,6 +1143,7 @@ function groceryIngredient(line) {
 }
 
 function defaultGroceryStore(term) {
+  if(weekStart==='2026-12-09')return 'tomthumb';
   if(matchedSales([term]).length) return 'tomthumb';
   const freshProteins = /\b(?:salmon|trout|shrimp|mussels|chicken (?:breasts?|thighs?)|ground turkey|beef chuck)\b/i;
   return freshProteins.test(term) && !/\b(?:canned|frozen|leftover|cooked chicken)\b/i.test(term)
@@ -1378,6 +1386,9 @@ function storeCollection(key, items) {
 function snapshotWeek() {
   return {
     week: weekStart,
+    plan: JSON.parse(JSON.stringify(storedPlan())),
+    lunchRecipes: lunchSelection.map(i=>({name:allLunches[i][0],description:allLunches[i][1],ingredients:lunchGroceries[i]})),
+    groceryLines: [...meals.flatMap(m=>m.ingredients),...lunchSelection.flatMap(i=>lunchGroceries[i]),...additions.flatMap(rec=>additionShoppingLines(rec))],
     coverage: weeklyCoverage(weeklyNutrients(additions)),
     importedWithUnknowns: meals.some(meal => meal.imported),
   };
@@ -1439,6 +1450,7 @@ function historyView() {
     '<p>Recurring gaps appear once two comparable plans have a nutrient among their three lowest.</p>'}
     ${records.some(record => record.importedWithUnknowns) ? '<p>Plans with incomplete imported nutrition are excluded from trend priorities.</p>' : ''}
     ${weekHistory.length ? `<h4>Past plans</h4>${weekHistory.map(record => `<details><summary>${weekLabel(record.week)} · ${esc(formatCoverage(coverageScore(record.coverage)))} / 100 · ${record.coverage.length} nutrients${record.importedWithUnknowns ? ' · partial data' : ''}</summary>
+      ${record.plan?'<h4>Dinners</h4>'+record.plan.meals.map(m=>'<details><summary>'+esc(m.name)+'</summary><ul>'+m.ingredients.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><ol>'+(m.steps||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>').join('')+'<h4>Lunches</h4>'+ (record.lunchRecipes||[]).map(m=>'<details><summary>'+esc(m.name)+'</summary><p>'+esc(m.description)+'</p><ul>'+m.ingredients.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>').join('')+'<details><summary>Shopping ingredients</summary><ul>'+ (record.groceryLines||[]).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>':'<p>Older record contains nutrient scores only.</p>'}
       <ul>${record.coverage.map((value, i) => `<li>${nutrientTargets[i][0]} · ${esc(formatCoverage(value))}%</li>`).join('')}</ul></details>`).join('')}` : ''}
     </div>`;
 }
