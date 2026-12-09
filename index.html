@@ -717,7 +717,7 @@ function weeklyNutrients(selected) {
   const lunches = lunchSelection.map((_, slot) => lunchNutrients(slot, selected));
   return nutrientTargets.map((_, axis) =>
     dinners.reduce((sum, meal) => sum + meal[axis], 0) +
-    lunches.reduce((sum, meal) => sum + meal[axis] / 2, 0)
+    lunches.reduce((sum, meal) => sum + meal[axis] * (household.configured&&!existingHousehold||localStorage.getItem(householdKey)?lunchCount()/familyCount():0.5), 0)
   );
 }
 
@@ -795,7 +795,7 @@ function coachView() {
     <details><summary>Vitamin radar</summary>${nutrientRadar(coverage, 8, 17)}</details>
     <details><summary>Additional mineral radar</summary>${nutrientRadar(coverage, 17, 22)}</details>
     ${rows}
-    <div class="note">The score averages ${nutrientTargets.length} nutrient percentages, capping each at 100%. It uses seven days of FDA label Daily Values as a shared reference. Dinners count for seven, lunches assume an average of 3.5 servings across seven people, and selected additions count as planned. Estimates use USDA food matches and approximate portions. Missing food values are omitted from totals. Unmatched ingredients and unplanned meals are excluded. Individual needs and actual intake vary.</div>
+    <div class="note">The score averages ${nutrientTargets.length} nutrient percentages, capping each at 100%. It uses seven days of FDA label Daily Values as a shared reference. Dinner and lunch coverage uses household attendance (legacy default: 3.5 lunch servings across seven people), and selected additions count as planned. Estimates use USDA food matches and approximate portions. Missing food values are omitted from totals. Unmatched ingredients and unplanned meals are excluded. Individual needs and actual intake vary.</div>
     ${unmatched.length ? `<details><summary>${unmatched.length} ingredient entries excluded from the estimate</summary>
       <ul>${unmatched.map(line => `<li>${esc(line)}</li>`).join('')}</ul></details>` : ''}
     ${meals.some(meal => meal.imported) ? '<p>Imported dinners use publisher protein and fiber when available, plus estimates from matched ingredient quantities for the other tracked nutrients. Unavailable amounts are excluded. Open a recipe’s nutrition details to review its matches and assumptions.</p>' : ''}
@@ -820,7 +820,7 @@ function coachView() {
 function recipeView(){return `${importPanel()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for seven</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
 
 function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
-function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES 7</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3><div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${m.ingredients.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
+function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${familyCount()}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3><div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,familyCount()/7).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
 ${pairedAdditionsView('d:'+i)}
 ${additions.some(rec => additionTarget(rec) === 'd:'+i) ? `<details><summary>Meal nutrition with additions</summary><ul>${nutrientTargets.map(([name,target],axis) => `<li>${name} · ${Math.round(dinnerNutrients(m,i)[axis]/target*100)}% daily reference</li>`).join('')}</ul></details>` : ''}
 <button class="btn light" onclick="openSideSelector(${i})">Add side</button> <button class="btn" onclick="markEaten(${i})">${eaten[i]?'✓ Confirmed eaten':'Mark as eaten'}</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
@@ -928,7 +928,7 @@ function scheduleDinners(selection, week) {
 }
 
 function draftWeek(week, previousMeals, previousLunches) {
-  if(week==='2026-12-09') return {week,meals:publishedDec9.map(m=>({...m})),lunchSelection:[0,1,2,3].map(i=>publishedLunchStart+i),score:0,priorities:[],importKeys:[],published:true};
+  if(localTexas()&&week==='2026-12-09') return {week,meals:publishedDec9.map(m=>({...m})),lunchSelection:[0,1,2,3].map(i=>publishedLunchStart+i),score:0,priorities:[],importKeys:[],published:true};
 
   const [year, month, day] = week.split('-').map(Number);
   const weekNumber = Math.floor(Date.UTC(year, month - 1, day) / (7 * 24 * 60 * 60 * 1000));
@@ -1072,7 +1072,7 @@ function startWeeklyPlan() {
 
 function saveWeek(){persistState();showToast('Family Fuel changes saved on this device.')}
 function resetWeek(){if(!confirm('Clear this saved plan and its checkmarks from this device?'))return;localStorage.removeItem(STORAGE_KEY);location.reload()}
-function menuView(){return `${saleBoard()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>Five flavor-forward dinners · serves 7 · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>Four low-effort ideas · serves 3–4 · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>`}
+function menuView(){return `${householdPanel()}${saleBoard()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>Five flavor-forward dinners · serves ${familyCount()} · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>Four low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>`}
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
@@ -1143,6 +1143,7 @@ function groceryIngredient(line) {
 }
 
 function defaultGroceryStore(term) {
+  if(!localTexas())return 'tomthumb';
   if(weekStart==='2026-12-09')return 'tomthumb';
   if(matchedSales([term]).length) return 'tomthumb';
   const freshProteins = /\b(?:salmon|trout|shrimp|mussels|chicken (?:breasts?|thighs?)|ground turkey|beef chuck)\b/i;
@@ -1152,14 +1153,14 @@ function defaultGroceryStore(term) {
 
 function shoppingItems() {
   const groups = [
-    ...meals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: meal.ingredients})),
+    ...meals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,familyCount()/7)})),
     ...meals.flatMap((meal, i) => mealSides(meal).map(({side, portions}) => ({
       id: 'side-' + i + '-' + side.id, name: meal.name + ' · ' + side.name,
       items: [side.grocery],
       sideQuantity: {id: side.id, portions, portion: side.portion},
     }))),
-    ...lunchSelection.map(i => ({id: 'meal-5', name: allLunches[i][0], items: lunchGroceries[i]})),
-    ...additions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: additionShoppingLines(rec)})),
+    ...lunchSelection.map(i => ({id: 'meal-5', name: allLunches[i][0], items: householdLines(lunchGroceries[i],lunchCount()/4)})),
+    ...additions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:familyCount()/7)})),
   ];
   const combined = new Map();
   for (const group of groups) {
@@ -1183,7 +1184,7 @@ function shoppingItems() {
         const side = group.sideQuantity;
         const previous = item.sideQuantities.get(side.id);
         item.sideQuantities.set(side.id, {
-          portions: (previous?.portions || 0) + 7 * side.portions, portion: side.portion,
+          portions: (previous?.portions || 0) + familyCount() * side.portions, portion: side.portion,
         });
       }
       if (amounts) {
@@ -1287,7 +1288,7 @@ function shopView() {
               `<option value="${value}" ${key === value ? 'selected' : ''}>${retailer.name}</option>`).join('')}
           </select>
           <a class="link" href="https://www.walmart.com/search?${esc(query.toString())}" target="_blank" rel="noopener noreferrer">Search Walmart</a>
-          <button class="link" onclick="copyGrocerySearch(${index})">Copy for Tom Thumb</button>
+          <button class="link" onclick="copyGrocerySearch(${index})">Copy for ${esc(groceryStores.tomthumb.name)}</button>
           <button class="link" aria-label="Remove ${esc(name)} from shopping" onclick="removeGrocery(${index})">Remove</button>
         </div></div>`;
     }).join('');
@@ -1847,6 +1848,7 @@ function saleMatch(line, term) {
   return target.length > 0 && target.every(w=>words.includes(w));
 }
 function activeSales(pickup = saleSettings.pickup) {
+  if(!localTexas())return [];
   return pickup && pickup>=dateKey(new Date()) ? saleSettings.offers.filter(o=>o.from<=pickup && pickup<=o.until) : [];
 }
 function matchedSales(lines) { return activeSales().filter(o=>lines.some(line=>saleMatch(line,o.term))); }
@@ -1854,6 +1856,7 @@ function saleValue(lines) { return Math.min(2,matchedSales(lines).reduce((s,o)=>
 const regionalDec9=[["Bone-in pork shoulder roast","$0.97/lb","Digital coupon; limit 2 packages"],["Boneless skinless chicken breasts","$1.67/lb","Digital coupon; limit 2"],["Large eggs","$1.47/18 ct","Digital coupon; shared limit 4 with shredded cheese"],["Bananas","$0.37/lb","Digital coupon; limit 10 lb"],["80% lean ground beef","$3.99/lb","3 lb or larger value pack; limit 2"],["Fresh Atlantic salmon","$9.99/lb","Check membership terms"],["Baby peeled carrots","$1.50/16 oz","Advertised 2 for $3"]];
 function regionalSaleLeads(){return dateKey(new Date())>='2026-12-09'&&dateKey(new Date())<='2026-12-15'?'<details open><summary>Regional ad leads — not confirmed at Trophy Club</summary><p>Check local prices and coupons. Excluded from confirmed savings.</p><ul>'+regionalDec9.map(o=>'<li>'+o.map(esc).join(' · ')+'</li>').join('')+'</ul><a href="https://weeklyadhunters.com/tom-thumb-weekly-ad/" target="_blank" rel="noopener noreferrer">Regional circular</a></details>':'';}
 function saleBoard() {
+  if(!localTexas())return '<section class="panel"><h3>Local grocery deals</h3><p>Automatic ads are currently available only for Trophy Club Tom Thumb. Check your local store for prices.</p><a href="'+esc(groceryStores.tomthumb.url)+'" target="_blank" rel="noopener noreferrer">Find local store</a></section>';
   return `<section class="panel" style="margin-top:16px"><h3>Shop the Tuesday ad</h3>
   <p>Trophy Club Tom Thumb · pickup · <a href="https://www.tomthumb.com/weeklyad" target="_blank" rel="noopener noreferrer">Open weekly ad</a></p>
   ${regionalSaleLeads()}<p>Confirmed sale prices may omit regular price; savings are unknown in that case.</p><p>Enter only matching package/unit prices. Confirm for U coupons, purchase limits and availability at checkout.</p>
@@ -1900,6 +1903,7 @@ async function notifyPlanReady(){
 
 const WEEKLY_FEED='https://raw.githubusercontent.com/jdbrady08/Family-fuel/main/weekly-sales.json';
 async function fetchWeeklySales(manual=false){
+  if(!localTexas())return;
   try{
     const r=await fetch(WEEKLY_FEED,{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if(!r.ok) throw Error('feed unavailable');
@@ -1926,6 +1930,7 @@ let pushSetup = null;
 function pushKeyEncode(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function pushKeyDecode(value){return Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(value.length/4)*4,'=')),c=>c.charCodeAt(0));}
 function setupBackgroundPush(){
+  if(!localTexas()){showToast('Background alerts are not yet available for this household.');return;}
   if(!('Notification' in window)||!('PushManager' in window)||!('serviceWorker' in navigator)||!crypto.subtle){showToast('Install Family Fuel on your Home Screen first.');return;}
   pushSetup=null;
   const modal=document.getElementById('modal');
@@ -1999,6 +2004,21 @@ async function subscribePushDevice(){
   }catch(e){showToast(e.message);}
 }
 
+
+const householdKey='familyFuel.household.v1';
+const existingHousehold=Boolean(localStorage.getItem(STORAGE_KEY));
+let household={adults:existingHousehold?3:2,children:existingHousehold?4:2,lunch:existingHousehold?4:2,zip:'',store:existingHousehold?'Tom Thumb':'Local grocery',texas:existingHousehold,configured:existingHousehold};
+try{const h=JSON.parse(localStorage.getItem(householdKey)||'null');if(h&&Number.isInteger(h.adults)&&Number.isInteger(h.children)&&h.adults+h.children>=1&&h.adults+h.children<=20&&Number.isInteger(h.lunch)&&h.lunch>=1&&h.lunch<=20&&typeof h.store==='string')household=h;}catch{}
+function familyCount(){return household.adults+household.children;}
+function lunchCount(){return household.lunch;}
+function localTexas(){return household.texas===true;}
+function householdLines(lines,factor){return lines.map(line=>factor===1?line:scaleIngredient(line,factor).line);}
+function householdPanel(){return '<section class="panel"><h3>'+ (household.configured?'Your household':'Welcome to Family Fuel — set up your household')+'</h3><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p><button class="btn light" onclick="openHousehold()">Household settings</button></section>';}
+function openHousehold(){const m=document.getElementById('modal');m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3>Household settings</h3><form onsubmit="saveHousehold(event)"><label>Adults <input name="adults" type="number" min="1" max="15" required value="'+household.adults+'"></label><label>Children <input name="children" type="number" min="0" max="15" required value="'+household.children+'"></label><label>Lunch servings <input name="lunch" type="number" min="1" max="20" required value="'+household.lunch+'"></label><label>ZIP code (optional) <input name="zip" pattern="[0-9]{5}" value="'+esc(household.zip||'')+'"></label><label>Preferred grocery store <input name="store" maxlength="60" required value="'+esc(household.store)+'"></label><label><input name="texas" type="checkbox" '+(localTexas()?'checked':'')+'> Use Trophy Club Tom Thumb weekly deals</label><p>Settings stay on this device. Recipes use approximate scaled quantities; check package sizes, cooking times and allergies yourself. Nutrient scores use shared adult label reference values, not individual targets.</p><button class="btn" type="submit">Save household</button></form></div></div>';m.classList.remove('hide');}
+function applyHouseholdStore(){if(!localTexas()){groceryStores.tomthumb.name=household.store;groceryStores.tomthumb.url='https://www.google.com/search?q='+encodeURIComponent(household.store+' grocery '+(household.zip||''));}else{groceryStores.tomthumb.name='Tom Thumb';groceryStores.tomthumb.url='https://www.tomthumb.com/';}}
+function saveHousehold(event){event.preventDefault();const f=new FormData(event.currentTarget);const adults=Number(f.get('adults')),children=Number(f.get('children')),lunch=Number(f.get('lunch'));if(!Number.isInteger(adults)||!Number.isInteger(children)||adults<1||children<0||adults+children>20||!Number.isInteger(lunch)||lunch<1||lunch>20)return;const next={adults,children,lunch,zip:String(f.get('zip')),store:String(f.get('store')).trim(),texas:f.has('texas'),configured:true};if(!next.store)return;try{localStorage.setItem(householdKey,JSON.stringify(next));}catch{showToast('Could not save household');return;}household=next;applyHouseholdStore();closeModal();render();}
+
+applyHouseholdStore();
 loadState();
 if (!refreshWeeklyDraft()) render();
 fetchWeeklySales();
