@@ -1266,7 +1266,7 @@ async function copyGrocerySearch(index) {
     await navigator.clipboard.writeText(term);
     showToast('Copied ' + term);
   } catch {
-    window.prompt('Copy this item to search on Tom Thumb.', term);
+    window.prompt('Copy this item to search on the retailer’s site.', term);
   }
 }
 
@@ -1281,7 +1281,7 @@ function shopView() {
         <label class="shopitem ${done ? 'done' : ''}"><input id="grocery-check-${index}" type="checkbox"
           ${done ? 'checked' : ''} onchange="checkGrocery(${index},this.checked)"><span>${esc(label)}</span></label>
         <small>${esc(meal)}</small>
-        ${matchedSales([name]).map(o=>`<small>Tom Thumb: ${o.price.toFixed(2)}/${esc(o.unit)} · through ${esc(o.until)} · ${esc(o.note)}</small>`).join('')}
+        ${matchedSales([name]).map(o=>`<small>${esc(o.store || 'Tom Thumb')}: ${o.price.toFixed(2)}/${esc(o.unit)} · through ${esc(o.until)} · ${esc(o.note)}</small>`).join('')}
         <div class="grocery-actions">
           <select id="grocery-store-${index}" aria-label="Store for ${esc(name)}" onchange="moveGrocery(${index},this.value)">
             ${Object.entries(groceryStores).map(([value, retailer]) =>
@@ -1304,7 +1304,7 @@ function shopView() {
     ${removed.map(({label, index}) => `<div class="shopitem"><span>${esc(label)}</span>
       <button class="link" onclick="restoreGrocery(${index})">Restore</button></div>`).join('')}</details>` : '';
   return `<div class="section-head"><div><h3>Shopping lists</h3>
-    <p>Remove items you already have or change their store. For Tom Thumb, copy the item name and paste it into the store’s search.</p></div>
+    <p>Remove items you already have or change their store. To search a retailer’s site, copy the item name and paste it into the store’s search.</p></div>
     <button class="btn light" onclick="window.print()">Print lists</button></div>
     ${sections}${removedSection}<div class="note">These are Family Fuel checklists. Check prices and stock for your location on the retailer’s site.</div>`;
 }
