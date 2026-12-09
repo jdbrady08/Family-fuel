@@ -1860,13 +1860,13 @@ function saleBoard() {
   if(!localTexas())return '<section class="panel"><h3>Local grocery deals</h3><p>Automatic ads are currently available only for Trophy Club Tom Thumb. Check your local store for prices.</p><a href="'+esc(groceryStores.tomthumb.url)+'" target="_blank" rel="noopener noreferrer">Find local store</a></section>';
   return `<section class="panel" style="margin-top:16px"><h3>Shop the Tuesday ad</h3>
   <p>Trophy Club Tom Thumb · pickup · <a href="https://www.tomthumb.com/weeklyad" target="_blank" rel="noopener noreferrer">Open weekly ad</a></p>
-  ${regionalSaleLeads()}<p>Confirmed sale prices may omit regular price; savings are unknown in that case.</p><p>Enter only matching package/unit prices. Confirm for U coupons, purchase limits and availability at checkout.</p>
+  <p>Last imported: ${esc((localStorage.getItem('familyFuel.feed')||'Not yet').split('|')[0])} · Advertised prices require checkout confirmation. Unknown regular prices do not count as savings.</p><p>Enter only matching package/unit prices. Confirm for U coupons, purchase limits and availability at checkout.</p>
   <form onsubmit="saveSales(event)">
   <label>Pickup date <input type="date" name="pickup" required value="${esc(saleSettings.pickup || availableWeek())}"></label>
   <p><label>Nutrition priority <input type="number" min="50" max="100" name="weight" value="${esc(saleSettings.weight)}">%; remaining weight favors discounts and confirmed sale prices.</label></p>
   <label>Offers — one per line, separated by |<textarea name="offers" rows="6" style="width:100%" placeholder="salmon | 5.99 | 9.99 | lb | 2026-12-09 | 2026-12-15 | clip coupon">${esc(saleSettings.offers.map(o=>[o.term,o.price,o.regular,o.unit,o.from,o.until,o.note].join(' | ')).join('\n'))}</textarea></label>
-  <small>Ingredient | sale price | comparable regular price (blank if unknown) | unit | first valid date | last valid date | coupon/limit notes. Prices are manually confirmed; no live price feed.</small>
-  <p><button type="button" class="btn light" onclick="fetchWeeklySales(true)">Import researched sales</button> <button class="btn" type="submit">Save offers & build draft</button> <button type="button" class="btn light" onclick="enablePlanNotifications()">Enable plan alerts</button></p>
+  <small>Ingredient | sale price | comparable regular price (blank if unknown) | unit | first valid date | last valid date | coupon/limit notes. Advertised prices are labeled in notes; confirm at checkout.</small>
+  <p><button type="button" class="btn light" onclick="fetchWeeklySales(true)">Refresh Grocery Deals</button> <button class="btn" type="submit">Save offers & build draft</button> <button type="button" class="btn light" onclick="enablePlanNotifications()">Enable plan alerts</button></p>
   </form><p>${activeSales().length} offers valid on your chosen pickup date.</p>
   <small>Research is imported from the public weekly sales feed. Background alerts require one-time setup. <button type="button" class="link" onclick="setupBackgroundPush()">Set up background alerts</button></small></section>`;
 }
@@ -1909,23 +1909,23 @@ async function fetchWeeklySales(manual=false){
     const r=await fetch(WEEKLY_FEED,{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if(!r.ok) throw Error('feed unavailable');
     const f=await r.json(), today=dateKey(new Date()), week=availableWeek();
-    if(f.store!=='Trophy Club Tom Thumb'||!Array.isArray(f.offers)||f.pickup<today||f.pickup<week||f.pickup>dateKey(weekDate(week,6)))throw Error('No current ad');
+    if(f.store!=='Trophy Club Tom Thumb'||!Array.isArray(f.offers)||!f.pickup)throw Error('No current ad');
     const valid = d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&dateKey(weekDate(d))===d;
     if(!valid(f.pickup)||!valid(f.published)||f.published>today||!f.offers.length||f.offers.length>100)throw Error('Invalid feed');
-    if(!manual && localStorage.getItem('familyFuel.feed')===f.published+'|'+f.pickup)return;
-    const offers=f.offers.filter(o=>typeof o.term==='string'&&o.term.length<=100&&typeof o.unit==='string'&&o.unit.length<=30&&Number.isFinite(o.price)&&o.price>0&&(o.regular===null||(Number.isFinite(o.regular)&&o.regular>o.price))&&valid(o.from)&&valid(o.until)&&o.from<=f.pickup&&o.until>=f.pickup&&typeof o.note==='string'&&o.note.length<=500);
-    if(!offers.length)throw Error('No verified offers');
-    if(!manual && saleSettings.pickup===f.pickup && saleSettings.offers.length && !localStorage.getItem('familyFuel.feed'))return;
-    if(manual && !confirm('Import '+offers.length+' researched offers for '+f.pickup+'? Existing offers for other products will be retained.'))return;
-    const existing=saleSettings.offers.filter(o=>o.from<=f.pickup&&o.until>=f.pickup);
+    const pickup=f.pickup<today?today:f.pickup; const feedId=f.published+'|'+pickup+'|'+JSON.stringify(f.offers); if(!manual && localStorage.getItem('familyFuel.feed')===feedId)return;
+    const offers=f.offers.filter(o=>typeof o.term==='string'&&o.term.length<=100&&typeof o.unit==='string'&&o.unit.length<=30&&Number.isFinite(o.price)&&o.price>0&&(o.regular===null||(Number.isFinite(o.regular)&&o.regular>o.price))&&valid(o.from)&&valid(o.until)&&o.from<=pickup&&o.until>=pickup&&typeof o.note==='string'&&o.note.length<=500);
+    if(!offers.length)throw Error('No current offers');
+    
+    
+    const existing=saleSettings.offers.filter(o=>o.from<=pickup&&o.until>=pickup&&!o.confidence);
     const merged=[...new Map([...existing,...offers].map(o=>[o.term.toLowerCase()+'|'+o.unit.toLowerCase(),o])).values()];
-    const next={...saleSettings,pickup:f.pickup,offers:merged};
+    const next={...saleSettings,pickup,offers:merged};
     localStorage.setItem(SALES_KEY,JSON.stringify(next));saleSettings=next;
-    localStorage.setItem('familyFuel.feed',f.published+'|'+f.pickup);
+    localStorage.setItem('familyFuel.feed',feedId);
     if(week>weekStart){weeklyDraft=draftWeek(week,meals,lunchSelection);render();notifyPlanReady();}
     else render();
     if(manual)showToast('Researched sales imported.');
-  }catch(e){if(manual)showToast('No current verified sales feed. Paste offers manually.');}
+  }catch(e){if(manual)showToast('No current grocery deals available. Existing offers retained.');}
 }
 let pushSetup = null;
 function pushKeyEncode(bytes){return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
