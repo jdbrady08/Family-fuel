@@ -1,6 +1,107 @@
 {
   "store": "Trophy Club Tom Thumb",
-  "published": null,
-  "pickup": null,
-  "offers": []
+  "published": "2026-12-09",
+  "pickup": "2026-12-09",
+  "offers": [
+    {
+      "term": "pork shoulder roast",
+      "price": 0.97,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Bone-in; digital coupon, limit 2 packages; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "boneless skinless chicken breasts",
+      "price": 1.67,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Digital coupon, limit 2; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "large eggs",
+      "price": 1.47,
+      "regular": null,
+      "unit": "18 ct",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Digital coupon, shared limit 4 with cheese; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "bananas",
+      "price": 0.37,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Digital coupon, limit 10 lb; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "80% lean ground beef",
+      "price": 3.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; 3 lb or larger package, limit 2; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "Atlantic salmon fillets",
+      "price": 9.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Card price; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "baby peeled carrots",
+      "price": 1.5,
+      "regular": null,
+      "unit": "16 oz",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; 2 for $3; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "beef brisket",
+      "price": 3.97,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; Whole in bag; digital coupon, limit 1; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "jumbo raw shrimp",
+      "price": 7.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; 2 lb bag, EZ peel; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "term": "raspberries",
+      "price": 2,
+      "regular": null,
+      "unit": "6 oz",
+      "from": "2026-12-09",
+      "until": "2026-12-15",
+      "note": "Advertised price — confirm at checkout; 2 for $4; https://weeklyadhunters.com/tom-thumb-weekly-ad/",
+      "confidence": "advertised"
+    }
+  ]
 }
