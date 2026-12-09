@@ -1,0 +1,38 @@
+name: Family Fuel application checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate application startup and weekly history
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const html = fs.readFileSync('index.html','utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          assert(scripts.length);
+          for (const script of scripts) new Function(script[1]);
+          const el = () => ({innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},addEventListener(){},style:{},querySelectorAll(){return []}});
+          const nodes = new Map(), storage = new Map();
+          const document = {getElementById(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)},querySelectorAll(){return []},addEventListener(){}};
+          const localStorage = {getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+          const run = new Function('document','localStorage','window','navigator','location','fetch','setInterval','setTimeout',scripts.map(s=>s[1]).join('\n') + '\nreturn {draft:draftWeek("2026-12-09",meals,lunchSelection),snapshot:snapshotWeek()};');
+          const result = run(document,localStorage,{addEventListener(){}},{},{protocol:'https:'},async()=>({ok:false}),()=>{},()=>{});
+          assert.equal(result.draft.meals.length,5);
+          assert.equal(result.draft.lunchSelection.length,4);
+          assert.equal(result.snapshot.plan.meals.length,5);
+          assert.equal(result.snapshot.lunchRecipes.length,4);
+          console.log('Application smoke checks passed');
+          NODE
