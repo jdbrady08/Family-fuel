@@ -1,5 +1,66 @@
 {
   "market": "20121",
   "published": "2026-12-09",
-  "offers": []
+  "offers": [
+    {
+      "store": "Giant Food",
+      "term": "chicken thighs",
+      "price": 0.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-05",
+      "until": "2026-12-10",
+      "note": "Advertised price — confirm at checkout; check loyalty requirements and limits. Family-size drumsticks or thighs",
+      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "80% lean ground beef",
+      "price": 3.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-05",
+      "until": "2026-12-10",
+      "note": "Advertised price — confirm at checkout; check loyalty requirements and limits. ",
+      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "pork tenderloin",
+      "price": 3.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-05",
+      "until": "2026-12-10",
+      "note": "Advertised price — confirm at checkout; check loyalty requirements and limits. ",
+      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "jumbo raw shrimp",
+      "price": 6.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-05",
+      "until": "2026-12-10",
+      "note": "Advertised price — confirm at checkout; check loyalty requirements and limits. EZ peel",
+      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "hothouse tomatoes",
+      "price": 1.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-05",
+      "until": "2026-12-10",
+      "note": "Advertised price — confirm at checkout; check loyalty requirements and limits. ",
+      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    }
+  ]
 }
