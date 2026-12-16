@@ -1,6 +1,6 @@
 {
   "market": "20121",
-  "published": "2026-12-11",
+  "published": "2026-12-16",
   "offers": [
     {
       "store": "Giant Food",
@@ -11,7 +11,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -23,7 +23,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -35,7 +35,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -47,7 +47,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -59,7 +59,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -71,7 +71,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -83,7 +83,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -95,7 +95,7 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -107,7 +107,139 @@
       "from": "2026-12-11",
       "until": "2026-12-17",
       "note": "Advertised price — confirm at checkout; Centreville-area circular corroborated by regional listings; check free loyalty card, coupon and purchase limits in local ad; no specific coupon verified.",
-      "source": "https://weeklyadbook.com/giant-food-weekly-ad/",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "boneless skinless chicken breast tenderloins",
+      "price": 3.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant canned beans",
+      "price": 0.89,
+      "regular": null,
+      "unit": "15.5 oz",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant rotisserie chicken",
+      "price": 6.99,
+      "regular": null,
+      "unit": "each",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant seedless mandarins",
+      "price": 4.99,
+      "regular": null,
+      "unit": "3 lb bag",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant peanut butter",
+      "price": 3.99,
+      "regular": null,
+      "unit": "28 oz",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant cooking greens",
+      "price": 2.49,
+      "regular": null,
+      "unit": "16 oz",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant green beans or Brussels sprouts",
+      "price": 2.49,
+      "regular": null,
+      "unit": "12 oz",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "half boneless pork loin",
+      "price": 2.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "tilapia fillets",
+      "price": 7.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Anjou Bartlett Red or Bosc pears",
+      "price": 1.49,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "Giant navel oranges",
+      "price": 3.99,
+      "regular": null,
+      "unit": "4 lb bag",
+      "from": "2026-12-11",
+      "until": "2026-12-17",
+      "note": "Advertised price — confirm at checkout; Centreville-area regional circular; check free loyalty card, coupons and limits; specific requirements not confirmed.",
+      "source": "https://dealhivemind.com/weekly-ads/giant-food-va/75954078/",
       "confidence": "advertised"
     },
     {
@@ -116,21 +248,105 @@
       "price": 3.66,
       "regular": 3.99,
       "unit": "lb",
-      "from": "2026-12-09",
-      "until": "2026-12-15",
-      "note": "Fair Lakes official flyer; non-Prime price, no paid membership required; availability subject to store stock.",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
       "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
       "confidence": "verified"
     },
     {
       "store": "Whole Foods Market",
-      "term": "organic asparagus",
-      "price": 6.66,
+      "term": "365 organic fingerling or baby potatoes",
+      "price": 4.99,
+      "regular": 5.99,
+      "unit": "24 oz",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic baby broccoli",
+      "price": 6.67,
+      "regular": 7.98,
+      "unit": "2 bunches",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic sweet potatoes",
+      "price": 2.54,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic cauliflower",
+      "price": 4.43,
+      "regular": 5.49,
+      "unit": "each",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic large Hass avocados",
+      "price": 5.56,
+      "regular": 5.98,
+      "unit": "2 count",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic mini cucumbers",
+      "price": 4.21,
+      "regular": 4.99,
+      "unit": "16 oz",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic Fuyu persimmons",
+      "price": 4.43,
       "regular": 6.99,
       "unit": "lb",
-      "from": "2026-12-09",
-      "until": "2026-12-15",
-      "note": "Fair Lakes official flyer; non-Prime price, no paid membership required; availability subject to store stock.",
+      "from": "2026-12-16",
+      "until": "2026-12-17",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
+      "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
+      "confidence": "verified"
+    },
+    {
+      "store": "Whole Foods Market",
+      "term": "organic bagged mandarins",
+      "price": 4.43,
+      "regular": 6.99,
+      "unit": "32 oz",
+      "from": "2026-12-16",
+      "until": "2026-12-24",
+      "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
       "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
       "confidence": "verified"
     }
