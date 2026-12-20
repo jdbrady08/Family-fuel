@@ -1,5 +1,7 @@
 """Read public Recipe JSON-LD and return a review draft for Family Fuel."""
 import http.client
+import hashlib
+import time
 import ipaddress
 import json
 import os
@@ -360,6 +362,76 @@ def recipe_draft(url, caption=None):
     raise ImportErrorForUser("No structured ingredient list was found. Try the original recipe page or add it by hand.")
 
 
+# Encrypted household sync. The browser encrypts all household data; the service
+# authenticates with a separately derived random secret and never receives the recovery key.
+SYNC_SLOTS = threading.BoundedSemaphore(4)
+SYNC_LIMIT = 2_000_000
+SYNC_ATTEMPTS = {}
+SYNC_LOCK = threading.Lock()
+
+def sync_allow(address, creating):
+    now = time.monotonic()
+    with SYNC_LOCK:
+        if len(SYNC_ATTEMPTS) > 2048:
+            for key, (start, count) in list(SYNC_ATTEMPTS.items()):
+                if now - start > 600:
+                    del SYNC_ATTEMPTS[key]
+        key = (address, creating)
+        start, count = SYNC_ATTEMPTS.get(key, (now, 0))
+        if now - start > 600:
+            start, count = now, 0
+        limit = 8 if creating else 180
+        if count >= limit or len(SYNC_ATTEMPTS) > 4096:
+            return False
+        SYNC_ATTEMPTS[key] = (start, count + 1)
+        return True
+
+def sync_sql(query, params):
+    # Neon SQL-over-HTTPS; no database credentials ever reach the browser.
+    dsn = os.environ.get("FAMILY_FUEL_DATABASE_URL", "")
+    host = urlsplit(dsn).hostname or ""
+    if not host.endswith(".neon.tech") or not host.startswith("ep-"):
+        raise RuntimeError("Sync database unavailable")
+    endpoint = "api." + host.split(".", 1)[1]
+    connection = http.client.HTTPSConnection(endpoint, timeout=18, context=ssl.create_default_context())
+    try:
+        connection.request("POST", "/sql", body=json.dumps({"query": query, "params": params}).encode(),
+                           headers={"Content-Type": "application/json", "Neon-Connection-String": dsn,
+                                    "Neon-Raw-Text-Output": "true", "Neon-Array-Mode": "false"})
+        response = connection.getresponse()
+        data = response.read(SYNC_LIMIT + 32768)
+        if response.status != 200 or len(data) > SYNC_LIMIT + 32767:
+            raise RuntimeError("Sync database unavailable")
+        return json.loads(data)["rows"]
+    finally:
+        connection.close()
+
+def sync_result(payload, address):
+    if not isinstance(payload, dict):
+        return 400, {"error": "Invalid sync request."}
+    action, token = payload.get("action"), payload.get("auth")
+    if action not in ("create", "read", "write") or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token):
+        return 400, {"error": "Invalid sync credentials."}
+    if not sync_allow(address, action == "create"):
+        return 429, {"error": "Too many sync requests. Try later."}
+    digest = hashlib.sha256(token.encode("ascii")).hexdigest()
+    sealed = payload.get("sealed")
+    if action in ("create", "write"):
+        if not isinstance(sealed, str) or not 30 <= len(sealed) <= SYNC_LIMIT or not re.fullmatch(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", sealed):
+            return 400, {"error": "Invalid or oversized encrypted backup."}
+    if action == "create":
+        # A small pilot cap protects the free database from unbounded public registrations.
+        rows = sync_sql("INSERT INTO public.household_sync (auth_digest, sealed) SELECT $1, $2 WHERE (SELECT count(*) FROM public.household_sync) < 60 ON CONFLICT DO NOTHING RETURNING revision", [digest, sealed])
+        return (201, {"revision": 1}) if rows else (409, {"error": "Household already exists or pilot capacity reached."})
+    if action == "read":
+        rows = sync_sql("SELECT revision, sealed FROM public.household_sync WHERE auth_digest=$1", [digest])
+        return (200, {"revision": int(rows[0]["revision"]), "sealed": rows[0]["sealed"]}) if rows else (404, {"error": "Household not found. Check the recovery key."})
+    version = payload.get("revision")
+    if type(version) is not int or not 1 <= version < 2147483647:
+        return 400, {"error": "Invalid backup revision."}
+    rows = sync_sql("UPDATE public.household_sync SET sealed=$2, revision=revision+1, updated_at=now() WHERE auth_digest=$1 AND revision=$3::integer RETURNING revision", [digest, sealed, str(version)])
+    return (200, {"revision": int(rows[0]["revision"])}) if rows else (409, {"error": "Another device changed the household. Review before replacing."})
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Submitted URLs are never placed in request logs.
@@ -375,6 +447,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Origin") == SITE_ORIGIN:
             self.send_header("Access-Control-Allow-Origin", SITE_ORIGIN)
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
         self.end_headers()
         self.wfile.write(data)
@@ -383,9 +456,32 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"status": "ok"}) if self.path == "/health" else self.reply(404, {"error": "Not found."})
 
     def do_OPTIONS(self):
-        self.reply(204 if self.path == "/import" and self.headers.get("Origin") == SITE_ORIGIN else 403)
+        self.reply(204 if self.path in ("/import", "/sync") and self.headers.get("Origin") == SITE_ORIGIN else 403)
 
     def do_POST(self):
+        if self.path == "/sync":
+            if self.headers.get("Origin") != SITE_ORIGIN:
+                self.reply(403, {"error": "Open Family Fuel to sync."})
+                return
+            if not SYNC_SLOTS.acquire(blocking=False):
+                self.reply(429, {"error": "Sync busy. Your local data is unchanged."})
+                return
+            try:
+                self.connection.settimeout(15)
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= SYNC_LIMIT + 4096:
+                    self.reply(413, {"error": "Backup too large."})
+                    return
+                payload = json.loads(self.rfile.read(size))
+                status, body = sync_result(payload, self.client_address[0])
+                self.reply(status, body)
+            except (ValueError, UnicodeError):
+                self.reply(400, {"error": "Invalid sync request."})
+            except Exception:
+                self.reply(503, {"error": "Sync temporarily unavailable. Your local data is unchanged."})
+            finally:
+                SYNC_SLOTS.release()
+            return
         if self.path != "/import" or self.headers.get("Origin") != SITE_ORIGIN:
             self.reply(403, {"error": "Open Family Fuel to import a recipe."})
             return
