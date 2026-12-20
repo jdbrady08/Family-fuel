@@ -77,3 +77,38 @@ jobs:
                   if i==2: raise
               time.sleep(5)
           PY
+      - name: Check local email signup validation without sending mail
+        run: |
+          python3 - <<'PY'
+          import recipe_import as app
+          from unittest.mock import patch
+          token='a'*64
+          with patch.object(app,'sync_sql',return_value=[]) as sql:
+              assert app.email_result({'action':'subscribe','email':'test@example.invalid','market':'64119','consent':False},'test')[0]==400
+              assert app.email_result({'action':'subscribe','email':'test@example.invalid','market':'unsupported','consent':True},'test')[0]==400
+              assert app.email_result({'action':'confirm','token':'bad'},'test')[0]==400
+              sql.assert_not_called()
+              assert app.email_result({'action':'subscribe','email':'test@example.invalid','market':'64119','consent':True},'test')[0]==202
+              assert sql.call_args.args[1][0]=='test@example.invalid'
+              assert app.email_result({'action':'confirm','token':token},'test')[0]==404
+          print('Consent, market, and token validation passed (mocked database; no email sent).')
+          PY
+      - name: Check deployed subscription endpoint without enrolling anyone
+        run: |
+          python3 - <<'PY'
+          import json,secrets,time,urllib.request,urllib.error
+          payload={'action':'confirm','token':secrets.token_hex(32)}
+          req=urllib.request.Request('https://family-fuel-recipe-import.onrender.com/email-subscription',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Origin':'https://family-fuel.onrender.com'})
+          for attempt in range(3):
+              try:
+                  with urllib.request.urlopen(req,timeout=45) as response:
+                      raise RuntimeError('Unexpected success for an unissued token')
+              except urllib.error.HTTPError as error:
+                  if error.code==404 and 'Confirmation link expired or invalid' in error.read().decode():
+                      print('Live subscription endpoint reached the database and rejected an unissued token.')
+                      break
+                  if attempt==2: raise
+              except (TimeoutError,urllib.error.URLError):
+                  if attempt==2: raise
+              time.sleep(5)
+          PY
