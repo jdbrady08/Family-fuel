@@ -50,6 +50,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 @media(max-width:650px){.coach{grid-template-columns:minmax(0,1fr)}}
 .recipe-library-hero{background:var(--sage);padding:22px;border:1px solid var(--line);border-radius:20px;margin-bottom:18px}.recipe-library-hero h2{font:700 30px/1.1 Georgia;margin:8px 0}.recipe-library-hero input,.recipe-library-hero select,.cook-timer input{min-width:0;width:100%;max-width:100%;font-size:16px;border:1px solid var(--line);background:white;border-radius:10px;padding:10px;min-height:44px;box-sizing:border-box}.recipe-tabs{display:flex;gap:8px;margin:12px 0}.recipe-tabs>.btn{flex:1;min-width:0}.recipe-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.recipe-tile{min-width:0;width:100%;border:1px solid var(--line);background:var(--paper);border-radius:14px;overflow:hidden;text-align:left;padding:0;color:var(--ink);font:inherit;cursor:pointer;display:flex;flex-direction:column}.recipe-tile:focus-visible{outline:2px solid var(--green);outline-offset:2px}.editorial-media{aspect-ratio:4/3;position:relative;display:grid;place-items:center;overflow:hidden;background:#e3e9db;color:#496b51;min-width:0}.editorial-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.editorial-media img[hidden]{display:none!important}.editorial-placeholder{display:grid;place-items:center;gap:2px;text-align:center}.editorial-placeholder span{font-size:10px;letter-spacing:.03em}.media-fish{background:#dce8e5;color:#476d70}.media-soup{background:#f3e4d3;color:#946e4e}.media-pasta{background:#e9e1cc;color:#8c7748}.media-lunch{background:#e8e4d4;color:#6d7350}.recipe-tile-body{padding:12px;min-width:0;overflow-wrap:anywhere}.recipe-tile-body h4{font:700 18px/1.2 Georgia;margin:6px 0}.recipe-tile-body small{display:block;color:var(--muted);font-size:12px}.recipe-tile-body .eyebrow{font-size:10px}.tile-photo-credit,.photo-credit{font-size:10px!important;color:var(--muted)}.photo-credit a{color:var(--green)}.recipe-load{margin:16px auto;display:flex}.meal>.editorial-media{aspect-ratio:16/10}.draft-recipe>.editorial-media{aspect-ratio:4/3}.cook-start{width:100%;margin:10px 0}.cook-modal{padding:0;align-items:center}.cook-sheet{width:min(100%,680px);max-height:100dvh;overflow-y:auto;border-radius:20px;padding:20px;overscroll-behavior:contain}.cook-header{display:flex;justify-content:space-between;align-items:start;gap:10px}.cook-header>div{min-width:0}.cook-header h3{font:700 25px/1.2 Georgia;margin:6px 0;overflow-wrap:anywhere}.cook-header .btn{flex-shrink:0;min-height:44px}.cook-ingredients{display:grid;gap:0}.cook-ingredient{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--line);font-size:17px;overflow-wrap:anywhere}.cook-ingredient input{width:23px;height:23px;flex-shrink:0;accent-color:var(--green)}.cook-ingredient input:checked+span{text-decoration:line-through;color:var(--muted)}.cook-next{width:100%;margin-top:14px}.cook-progress{display:grid;gap:6px;margin-top:18px;color:var(--muted);font-weight:650}.cook-progress progress{width:100%;accent-color:var(--green)}.cook-instruction{background:var(--sage);padding:20px;border-radius:16px;margin:16px 0;min-height:130px}.cook-instruction p{font-size:22px;line-height:1.5;margin:0;overflow-wrap:anywhere}.cook-navigation{display:flex;gap:10px}.cook-navigation .btn{min-height:52px;flex:1}.cook-timer{border-top:1px solid var(--line);padding-top:16px;margin-top:24px}.cook-timer strong{display:block;font:700 40px Georgia;font-variant-numeric:tabular-nums}.cook-timer p,.cook-timer small{font-size:13px;color:var(--muted)}.cook-timer small{display:block;margin-top:10px}.cook-timer-input{display:flex;gap:10px;align-items:end}.cook-timer-input label{flex:1;min-width:0}.cook-timer-input button{min-height:44px}
 @media(max-width:650px){.recipe-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.recipe-tile-body{padding:10px}.recipe-tile-body h4{font-size:16px}.recipe-tile-body .eyebrow{font-size:9px}.recipe-library-hero{padding:16px}.cook-modal{align-items:stretch}.cook-sheet{max-height:100dvh;width:100%;border-radius:0;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}.cook-instruction p{font-size:21px}}
+.coach .rec select{overflow:hidden;text-overflow:ellipsis}.rec-selected-name{display:block;overflow-wrap:anywhere;margin:4px 0}.recipe-gallery .recipe-tile{max-width:100%}.recipe-library-hero select,.modalbox select{min-width:0;max-width:100%;text-overflow:ellipsis}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -668,11 +669,12 @@ function additionLabel(target) {
     : meals[slot].day + ' · ' + meals[slot].name;
 }
 
+function shortMealOption(name){const v=String(name||'');return v.length>22?v.slice(0,21).trimEnd()+'…':v;}
 function additionTargetOptions(target) {
   return `<optgroup label="Dinners">${meals.map((meal, i) =>
-    `<option value="d:${i}" ${target === 'd:' + i ? 'selected' : ''}>${meal.day} · ${esc(meal.name)}</option>`).join('')}</optgroup>
+    `<option value="d:${i}" ${target === 'd:' + i ? 'selected' : ''}>${meal.day} · ${esc(shortMealOption(meal.name))}</option>`).join('')}</optgroup>
     <optgroup label="Fast lunches">${lunchSelection.map((id, i) =>
-    `<option value="l:${i}" ${target === 'l:' + i ? 'selected' : ''}>${esc(allLunches[id][0])}</option>`).join('')}</optgroup>`;
+    `<option value="l:${i}" ${target === 'l:' + i ? 'selected' : ''}>${i+1}. ${esc(shortMealOption(allLunches[id][0]))}</option>`).join('')}</optgroup>`;
 }
 
 function additionNutrients(target, selected = additions) {
@@ -701,6 +703,7 @@ function previewRecommendation(id, target) {
   const projected = weeklyCoverage(weeklyNutrients([...additions, {...rec, target}]));
   document.getElementById('rec-score-' + id).textContent = formatCoverage(coverageScore(projected)) + ' / 100';
   const gain=document.getElementById('rec-gain-'+id);if(gain)gain.textContent=nutritionGainText(weeklyCoverage(weeklyNutrients(additions)),projected);
+  const name=document.getElementById('rec-meal-name-'+id);if(name)name.textContent=additionLabel(target);
 }
 
 function changeAdditionTarget(id, target) {
@@ -1015,7 +1018,7 @@ function coachView() {
     <h4>${rec.name}</h4><p>${rec.portion}</p>
     <label>Pair with a meal
       <select id="rec-target-${rec.id}" onchange="previewRecommendation('${rec.id}',this.value)">${additionTargetOptions(target)}</select>
-    </label>
+    </label><small id="rec-meal-name-${rec.id}" class="rec-selected-name">${esc(additionLabel(target))}</small>
     <p class="nutri-gain" id="rec-gain-${rec.id}">${esc(nutritionGainText(coverage,projected))}</p><p>Projected planned-food score <strong id="rec-score-${rec.id}">${esc(formatCoverage(coverageScore(projected)))} / 100</strong></p>
     <button class="btn" onclick="addRec('${rec.id}',document.getElementById('rec-target-${rec.id}').value)">Add to meal</button>
     <button class="btn light" onclick="dismissRec('${rec.id}')">Dismiss</button></article>`).join('')}</div>
@@ -1065,11 +1068,11 @@ function useBrowseRecipe(kind,id,index){
  const r=browseRecipe(kind,id),i=Number(index);if(!r||!Number.isInteger(i)||!localStorage.getItem(STORAGE_KEY))return;
  if(kind==='dinner'){
   if(!meals[i]||meals.some((m,j)=>j!==i&&m.name===r.name)){showToast('Choose a different dinner.');return;}
-  if(!confirm('Replace '+meals[i].name+' with '+r.name+'? Existing sides and additions stay.'))return;
+  const dislikes=tasteDislikes(r);if(!confirm('Replace '+meals[i].name+' with '+r.name+'? Existing sides and additions stay.'+(dislikes.length?' Contains disliked ingredients: '+dislikes.join(', ')+'.':'')))return;
   smartSwapSession={index:i,original:meals[i],choices:[{recipe:dinnerCatalog[id]}]};applySmartSwap(0);
  }else{
   if(i<0||i>=lunchSelection.length||lunchSelection.includes(id)){showToast('Choose a different lunch.');return;}
-  if(!confirm('Replace this lunch with '+r.name+'? Existing healthy additions stay.'))return;
+  const dislikes=tasteDislikes(r);if(!confirm('Replace this lunch with '+r.name+'? Existing healthy additions stay.'+(dislikes.length?' Contains disliked ingredients: '+dislikes.join(', ')+'.':'')))return;
   const before=new Map(shoppingItems().map(row=>[row.key,row]));lunchSelection[i]=id;delete lunchDone[i];
   for(const row of shoppingItems()){const previous=before.get(row.key);if(!previous||previous.label!==row.label){checked[row.key]=false;removedGroceries=removedGroceries.filter(k=>k!==row.key);}}
   persistState();closeModal();render();showToast('Lunch replaced. Groceries and nutrition updated.');
