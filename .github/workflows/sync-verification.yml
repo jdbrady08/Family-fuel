@@ -43,7 +43,7 @@ jobs:
           import fs from 'node:fs';
           import {webcrypto} from 'node:crypto';
           import assert from 'node:assert/strict';
-          globalThis.crypto = webcrypto;
+          Object.defineProperty(globalThis, 'crypto', {value:webcrypto, configurable:true});
           const html=fs.readFileSync('index.html','utf8');
           const source=html.slice(html.indexOf('function syncParse(raw)'),html.indexOf('async function syncRequest('));
           const methods=new Function('SYNC_KEYS',source+';return {syncParse,syncRandomKey,syncAuth,syncSeal,syncOpen}')( ['familyFuel.household.v1','familyFuel.v2'] );
