@@ -1,0 +1,197 @@
+{
+  "market": "trophy-club",
+  "published": "2026-12-19",
+  "week": "2026-12-16",
+  "dinners": [
+    {
+      "name": "Greek lemon chicken with roasted potatoes and broccoli",
+      "desc": "Garlic, oregano, lemon and homemade tzatziki.",
+      "time": "45 minutes",
+      "cuisine": "Mediterranean",
+      "dayOffset": 0,
+      "ingredients": [
+        "3 lb boneless chicken breasts",
+        "3 lb russet potatoes",
+        "2 lb broccoli",
+        "1 cup Greek yogurt",
+        "1 cucumber",
+        "2 lemons",
+        "4 garlic cloves",
+        "3 tbsp olive oil",
+        "oregano, salt and pepper"
+      ],
+      "steps": [
+        "Heat oven to 425°F. Toss chopped potatoes with olive oil and oregano; roast for 20 minutes.",
+        "Coat chicken with lemon, garlic, olive oil and oregano. Add chicken and broccoli to separate sheet pans.",
+        "Roast until chicken reaches 165°F and vegetables are tender.",
+        "Mix yogurt, grated cucumber, garlic and lemon juice for tzatziki."
+      ],
+      "serves": 7
+    },
+    {
+      "name": "Mexican beef picadillo with black beans",
+      "desc": "Tomato-based beef and potato stew with cumin and olives.",
+      "time": "40 minutes",
+      "cuisine": "Mexican",
+      "dayOffset": 1,
+      "ingredients": [
+        "2.5 lb ground beef",
+        "2 lb russet potatoes",
+        "1 large onion",
+        "4 garlic cloves",
+        "28 oz crushed tomatoes",
+        "1 cup frozen peas",
+        "1/3 cup green olives",
+        "2 cans black beans",
+        "cumin, oregano and smoked paprika"
+      ],
+      "steps": [
+        "Brown beef in a skillet and drain excess fat.",
+        "Add chopped onion, garlic and spices; cook briefly.",
+        "Add diced potatoes and tomatoes with a little water. Cover and simmer until tender, about 20 minutes.",
+        "Stir in peas and olives. Serve with warmed black beans."
+      ],
+      "serves": 7
+    },
+    {
+      "name": "Miso-glazed salmon with sesame broccoli and rice",
+      "desc": "Sweet-savory miso glaze with ginger and sesame.",
+      "time": "30 minutes",
+      "cuisine": "Japanese",
+      "dayOffset": 2,
+      "ingredients": [
+        "2.5 lb salmon fillets",
+        "2 lb broccoli",
+        "3 cups dry rice",
+        "3 tbsp miso paste",
+        "2 tbsp soy sauce",
+        "1 tbsp honey",
+        "1 tbsp grated ginger",
+        "sesame oil and sesame seeds"
+      ],
+      "steps": [
+        "Cook the rice.",
+        "Mix miso, soy sauce, honey and ginger; brush over salmon.",
+        "Roast salmon at 400°F until it reaches 145°F, about 12–18 minutes depending on thickness.",
+        "Roast or steam broccoli and toss with sesame oil. Serve with rice."
+      ],
+      "serves": 7
+    },
+    {
+      "name": "Garlic-herb roasted turkey with winter vegetables",
+      "desc": "Crispy skin, roasted squash and Brussels sprouts. Reserve cooked meat for curry and sandwiches.",
+      "time": "3–4 hours plus thawing",
+      "cuisine": "American",
+      "dayOffset": 4,
+      "ingredients": [
+        "14 lb whole turkey",
+        "3 lb butternut squash",
+        "2 lb Brussels sprouts",
+        "1 onion",
+        "1 lemon",
+        "6 garlic cloves",
+        "4 tbsp butter",
+        "rosemary, thyme, olive oil, salt and pepper"
+      ],
+      "steps": [
+        "Thaw turkey in the refrigerator, allowing approximately 24 hours per 4–5 lb.",
+        "Remove giblets. Rub with garlic-herb butter; place onion and lemon in the cavity.",
+        "Roast at 325°F until breast, innermost thigh and wing reach 165°F.",
+        "Roast squash and Brussels sprouts separately until browned.",
+        "Reserve enough cooked turkey for curry and sandwiches. Refrigerate leftovers within two hours."
+      ],
+      "serves": 7
+    },
+    {
+      "name": "Leftover turkey tikka masala with spinach",
+      "desc": "Use reserved cooked turkey for a different flavor profile. Reserve the turkey from the previous dinner; do not buy it twice.",
+      "time": "25 minutes",
+      "cuisine": "Indian-inspired",
+      "dayOffset": 5,
+      "ingredients": [
+        "2.5 lb cooked leftover turkey",
+        "28 oz crushed tomatoes",
+        "1 large onion",
+        "4 garlic cloves",
+        "1 tbsp grated ginger",
+        "1 cup Greek yogurt",
+        "10 oz spinach",
+        "3 cups dry rice",
+        "2 tbsp garam masala",
+        "cumin and turmeric"
+      ],
+      "steps": [
+        "Cook rice.",
+        "Sauté onion, garlic, ginger and spices in oil.",
+        "Add tomatoes and simmer for 10 minutes.",
+        "Add reserved turkey and spinach; heat leftovers to 165°F. Remove from heat and stir in yogurt.",
+        "Serve over rice."
+      ],
+      "serves": 7
+    }
+  ],
+  "lunches": [
+    {
+      "name": "Egg salad sandwiches and mandarins",
+      "desc": "Quick lunch using precooked eggs.",
+      "time": "10 minutes",
+      "ingredients": [
+        "8 large eggs",
+        "8 slices whole wheat bread",
+        "4 mandarins",
+        "mayonnaise and mustard"
+      ],
+      "steps": [
+        "Mash cooked eggs with mayonnaise and mustard.",
+        "Fill sandwiches and serve with mandarins."
+      ],
+      "serves": 4
+    },
+    {
+      "name": "Sardine and avocado toast",
+      "desc": "Use bone-in sardines if preferred.",
+      "time": "5 minutes",
+      "ingredients": [
+        "4 cans sardines",
+        "2 avocados",
+        "8 slices whole wheat bread",
+        "1 lemon"
+      ],
+      "steps": [
+        "Toast bread, mash avocado with lemon, and top with sardines."
+      ],
+      "serves": 4
+    },
+    {
+      "name": "Greek yogurt, pineapple and walnut bowls",
+      "desc": "Quick protein-rich bowls.",
+      "time": "5 minutes",
+      "ingredients": [
+        "4 cups plain Greek yogurt",
+        "2 cups pineapple",
+        "1/2 cup walnuts",
+        "4 tbsp chia seeds"
+      ],
+      "steps": [
+        "Divide yogurt and pineapple among bowls and top with walnuts and chia."
+      ],
+      "serves": 4
+    },
+    {
+      "name": "Turkey, cheese and spinach sandwiches",
+      "desc": "Use reserved roast turkey; do not buy it again if enough remains.",
+      "time": "5 minutes",
+      "ingredients": [
+        "1 lb cooked leftover turkey",
+        "8 slices whole wheat bread",
+        "4 slices cheese",
+        "2 cups spinach",
+        "mustard"
+      ],
+      "steps": [
+        "Layer reserved cooked turkey, cheese, spinach and mustard on bread."
+      ],
+      "serves": 4
+    }
+  ]
+}
