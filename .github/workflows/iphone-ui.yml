@@ -47,6 +47,17 @@ jobs:
               assert.equal(await page.locator('#'+id).count(),0);
               await page.getByRole('button',{name:'All items',exact:true}).click();
               assert.equal(await page.locator('#'+id).isChecked(),true);
+              await page.getByRole('button',{name:'Preview text',exact:true}).click();
+              const copyText=await page.locator('#shopping-copy-text').inputValue();
+              assert.ok(copyText.includes('✓ '));
+              assert.ok(copyText.split('\n').length>1);
+              await page.getByRole('button',{name:'Close',exact:true}).click();
+              await page.getByRole('button',{name:'To buy',exact:true}).click();
+              await page.getByRole('button',{name:'Preview text',exact:true}).click();
+              const remainingText=await page.locator('#shopping-copy-text').inputValue();
+              assert.ok(!remainingText.includes('✓ '));
+              assert.ok(remainingText.length<copyText.length);
+              await page.getByRole('button',{name:'Close',exact:true}).click();
               await page.locator('.bottomnav [data-view=more]').click();
               await page.getByRole('button',{name:/Weekly local email/}).click();
               await page.getByRole('heading',{name:'Get your weekly email'}).waitFor();
