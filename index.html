@@ -26,6 +26,7 @@ body{background:#f6f4ed}.shell{max-width:1060px}.top{margin-bottom:10px}.tabs{ma
 .kitchen-panel h3{font:700 26px Georgia}.kitchen-actions,.kitchen-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stock-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.stock-row p{margin:4px 0}.stock-row small,.stock-credit{color:var(--green);font-weight:600}.stock-row-actions{display:grid;gap:5px;min-width:96px}.stock-row-actions .link{min-height:40px}.stock-row>div:first-child{min-width:0;overflow-wrap:anywhere}
 .price-panel{margin-bottom:18px}.price-scenarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.price-scenario{border:1px solid var(--line);border-radius:14px;padding:13px}.price-scenario h4{font-size:15px;margin:0 0 8px}.price-scenario strong{font:700 23px Georgia}.price-scenario p,.price-scenario small{font-size:12px;display:block;margin:8px 0;color:var(--muted)}.price-table-scroll{overflow-x:auto;margin:12px 0}.price-table{width:100%;border-collapse:collapse;text-align:left}.price-table th,.price-table td{padding:10px 8px;vertical-align:top;border-bottom:1px solid var(--line);font-size:13px;min-width:95px}.price-table small{display:block;color:var(--muted);font-size:11px}.price-panel summary{cursor:pointer;margin-top:12px;font-weight:650}.price-panel input[type=date]{max-width:100%}
 .taste-controls{margin:12px 0 4px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}.taste-controls small{font-size:12px;color:var(--muted)}.taste-favorite{min-height:40px;font-weight:650}.taste-stars{display:flex;align-items:center;flex-wrap:wrap;gap:2px}.taste-star{font-size:25px;min-width:36px;min-height:44px;border:0;background:transparent;color:#867453;cursor:pointer}.taste-star.selected{color:#ad6f10}.taste-alert{color:#945418!important}.taste-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.taste-metrics>div{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:12px}.taste-metrics strong{font:700 25px Georgia}.taste-metrics small,.taste-list small{font-size:12px;color:var(--muted)}.taste-list{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.taste-panel textarea{width:100%;min-height:70px}
+.sync-panel{margin:12px 0}.sync-actions{display:flex;gap:8px;flex-wrap:wrap}.sync-panel .note{overflow-wrap:anywhere}.sync-panel textarea{font-family:monospace;overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -1242,9 +1243,9 @@ function homeOverview(){
  const items=shoppingItems().filter(i=>!i.removed),done=items.filter(i=>i.done).length;
  const completed=Object.values(eaten).filter(Boolean).length+Object.values(lunchDone).filter(Boolean).length;
  const total=meals.length+lunchSelection.length;
- return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+(meals.some(m=>m.researchWeek)||lunchSelection.some(i=>i>=builtInLunchCount)?'Partial':esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions))))))+'</strong><span>Nutrition score /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shop this plan</button><button class="btn outline" onclick="openHousehold()">Household settings</button><button class="btn outline" onclick="setView(&quot;kitchen&quot;)">Kitchen · '+kitchenStock.length+' items</button><button class="btn outline" onclick="setView(&quot;tastes&quot;)">Family tastes</button></div></section>';
+ return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+(meals.some(m=>m.researchWeek)||lunchSelection.some(i=>i>=builtInLunchCount)?'Partial':esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions))))))+'</strong><span>Nutrition score /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shop this plan</button><button class="btn outline" onclick="openHousehold()">Household settings</button><button class="btn outline" onclick="setView(&quot;kitchen&quot;)">Kitchen · '+kitchenStock.length+' items</button><button class="btn outline" onclick="setView(&quot;tastes&quot;)">Family tastes</button> '+syncButton()+'</div></section>';
 }
-function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'<button class="btn light" onclick="setView(&quot;kitchen&quot;)">Pantry &amp; freezer</button> <button class="btn light" onclick="setView(&quot;tastes&quot;)">Family tastes</button></details>';}
+function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'<button class="btn light" onclick="setView(&quot;kitchen&quot;)">Pantry &amp; freezer</button> <button class="btn light" onclick="setView(&quot;tastes&quot;)">Family tastes</button> '+syncButton()+'</details>';}
 function menuView(){return `${homeOverview()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>${meals.length} flavor-forward dinners · serves ${familyCount()} · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${tasteControls('dinner',i)}${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${esc(l[0])}</h4><p>${esc(l[1])}</p><small style="color:var(--green)">${esc(l[2])} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}${tasteControls('lunch',i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1794,7 +1795,7 @@ function restoreDismissedRecs() {
   render();
 }
 function markEaten(i){eaten[i]=!eaten[i];persistState();showToast(eaten[i]?'Marked as eaten':'Eaten status removed');closeModal();render()}
-function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():current==='kitchen'?stockView():current==='tastes'?tasteView():!localStorage.getItem(STORAGE_KEY)?weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
+function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel()+syncButton():current==='kitchen'?stockView():current==='tastes'?tasteView():!localStorage.getItem(STORAGE_KEY)?weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
 const HISTORY_KEY = 'familyFuel.history.v1';
 const LIBRARY_KEY = 'familyFuel.recipes.v1';
 let weekHistory = readCollection(HISTORY_KEY);
@@ -2544,24 +2545,161 @@ function switchResearchDraft(){
 async function fetchResearchPlan(){
  if(!household.configured||!localTexas())return;
  try{
-  const r=await fetch('./weekly-menu-tx.json',{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error('Menu unavailable');
+  const r=await fetch('https://raw.githubusercontent.com/jdbrady08/Family-fuel/main/weekly-menu-tx.json',{cache:'no-store',credentials:'omit'});if(!r.ok)throw Error('Menu unavailable');
   const f=await r.json();if(!localTexas())return;
   const next=validateResearch(f,dateKey(new Date()));
   const changed=JSON.stringify(next)!==JSON.stringify(researchPlan);researchPlan=next;
   if(changed&&weeklyDraft&&weeklyDraft.week===next.week&&next.week>weekStart){weeklyDraft=draftWeek(next.week,meals,lunchSelection);render();}
  }catch(e){/* Sales and local draft remain available if the research menu cannot be loaded. */}
 }
+// Opt-in encrypted cross-device sync. No personal records go into GitHub or the public menu feed.
+const SYNC_ENDPOINT='https://family-fuel-recipe-import.onrender.com/sync';
+const SYNC_META='familyFuel.sync.v1',SYNC_BACKUP='familyFuel.syncLocalBackup.v1';
+const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.localDraftWeek'];
+function syncReadMeta(){
+ try{const m=JSON.parse(localStorage.getItem(SYNC_META)||'null');return m&&/^[a-f0-9]{64}$/.test(m.key)&&Number.isInteger(m.revision)&&m.revision>=0&&typeof m.hash==='string'?m:null;}catch{return null;}
+}
+let syncMeta=syncReadMeta(),syncBusy=false,syncConflict=null,syncMessage='',syncLastCheck=0,syncLastError=0;
+function syncSnapshot(){
+ const data={};for(const k of SYNC_KEYS){const v=localStorage.getItem(k);if(v!==null)data[k]=v;}
+ return JSON.stringify({schema:1,data});
+}
+function syncParse(raw){
+ if(typeof raw!=='string'||raw.length>1400000)throw Error('Backup exceeds the current size limit.');
+ const p=JSON.parse(raw);
+ if(p?.schema!==1||!p.data||typeof p.data!=='object'||Array.isArray(p.data)||Object.keys(p.data).some(k=>!SYNC_KEYS.includes(k)||typeof p.data[k]!=='string'))throw Error('Unsupported backup format.');
+ for(const [k,v] of Object.entries(p.data)){if(!['familyFuel.priceDate.v1','familyFuel.localDraftWeek'].includes(k))JSON.parse(v);}
+ const h=JSON.parse(p.data['familyFuel.household.v1']||'null');
+ if(!h||!h.configured||!Number.isInteger(h.adults)||!Number.isInteger(h.children)||h.adults<1||h.children<0||h.adults+h.children>20)throw Error('Backup does not contain a configured household.');
+ return p.data;
+}
+function syncHex(bytes){return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');}
+function syncRandomKey(){return syncHex(crypto.getRandomValues(new Uint8Array(32)));}
+async function syncDigest(value){return syncHex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)));}
+async function syncAuth(key){return syncDigest('family-fuel-auth-v1:'+key);}
+async function syncCryptoKey(key){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('family-fuel-encryption-v1:'+key));return crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['encrypt','decrypt']);}
+function syncB64(bytes){let text='';const data=new Uint8Array(bytes);for(let i=0;i<data.length;i+=8192)text+=String.fromCharCode(...data.subarray(i,i+8192));return btoa(text).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function syncUnB64(v){const b=atob(v.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0));}
+async function syncSeal(raw,key){syncParse(raw);const iv=crypto.getRandomValues(new Uint8Array(12)),sealed=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syncCryptoKey(key),new TextEncoder().encode(raw));return syncB64(iv)+'.'+syncB64(sealed);}
+async function syncOpen(sealed,key){
+ if(typeof sealed!=='string'||sealed.length>2000000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(sealed))throw Error('Invalid encrypted backup.');
+ const [a,b]=sealed.split('.'),iv=syncUnB64(a);if(iv.length!==12)throw Error('Invalid encrypted backup.');
+ const raw=new TextDecoder('utf-8',{fatal:true}).decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},await syncCryptoKey(key),syncUnB64(b)));syncParse(raw);return raw;
+}
+async function syncRequest(action,key,extra={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),35000);
+ try{
+  const response=await fetch(SYNC_ENDPOINT,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,auth:await syncAuth(key),...extra}),signal:controller.signal});
+  const result=await response.json();
+  if(!response.ok){const e=Error(result.error||'Sync unavailable.');e.status=response.status;throw e;}
+  if(!Number.isInteger(result.revision)||result.revision<1)throw Error('Invalid server response.');
+  return result;
+ }finally{clearTimeout(timer);}
+}
+function syncSetMeta(meta){localStorage.setItem(SYNC_META,JSON.stringify(meta));syncMeta=meta;}
+function syncEnsureHousehold(){if(household.configured&&!localStorage.getItem(householdKey))localStorage.setItem(householdKey,JSON.stringify(household));}
+function syncReplaceLocal(raw,meta){
+ const data=syncParse(raw),backup=syncSnapshot(),oldMeta=localStorage.getItem(SYNC_META);
+ // The pre-restore local data survives separately, even when cloud content is chosen.
+ localStorage.setItem(SYNC_BACKUP,backup);
+ try{
+  for(const k of SYNC_KEYS){if(Object.hasOwn(data,k))localStorage.setItem(k,data[k]);else localStorage.removeItem(k);}
+  if(meta)syncSetMeta(meta);else{localStorage.removeItem(SYNC_META);syncMeta=null;}
+ }catch(e){
+  const old=JSON.parse(backup).data;for(const k of SYNC_KEYS){if(Object.hasOwn(old,k))localStorage.setItem(k,old[k]);else localStorage.removeItem(k);}
+  if(oldMeta)localStorage.setItem(SYNC_META,oldMeta);else localStorage.removeItem(SYNC_META);throw e;
+ }
+ location.reload();
+}
+function syncPanel(){
+ const connected=syncMeta?.revision>0;
+ return '<section class="panel sync-panel"><span class="eyebrow">PRIVATE HOUSEHOLD SYNC · BETA</span><h3>'+(connected?'Connected household':'Sync across devices')+'</h3><p>'+(connected?'Encrypted backup linked to this device. Changes sync when you open the app or while it is active, when a network connection is available.':'Keep menus, grocery checklists, pantry, ratings, recipes and history together across phones and tablets. Setup is optional.')+'</p>'+(syncMessage?'<p class="note">'+esc(syncMessage)+'</p>':'')+(connected?'<div class="sync-actions"><button class="btn" onclick="syncNow(true)" '+(syncBusy?'disabled':'')+'>Sync now</button><button class="btn light" onclick="showRecoveryKey()">Recovery key</button><button class="btn outline" onclick="syncDisconnect()">Disconnect device</button></div>':'<div class="sync-actions">'+(household.configured?'<button class="btn" onclick="createSyncHousehold()" '+(syncBusy?'disabled':'')+'>'+(syncMeta?'Retry setup':'Create private household')+'</button>':'')+'<button class="btn light" onclick="openJoinSync()">Join / restore household</button>'+(syncMeta?'<button class="btn outline" onclick="showRecoveryKey()">Pending recovery key</button>':'')+'</div>')+(syncConflict?'<div class="note"><strong>Changes on both devices</strong><p>Automatic sync is paused to avoid losing either version. Review and choose.</p><button class="btn light" onclick="resolveSyncConflict(false)">Use cloud version</button> <button class="btn outline" onclick="resolveSyncConflict(true)">Keep this device version</button></div>':'')+(localStorage.getItem(SYNC_BACKUP)?'<p><button class="link" onclick="restoreSyncBackup()">Restore previous local copy (disconnects)</button></p>':'')+'<p class="note">The recovery key grants full household access. Save it in a password manager and share only with trusted household members. No email recovery or individual member revocation yet. If you lose every copy of the key, the encrypted backup cannot be recovered. Only the latest cloud revision is stored; a local recovery copy is retained before a cloud restore.</p></section>';
+}
+function syncRefreshUI(){const node=document.getElementById('sync-status');if(node)node.innerHTML=syncPanel();}
+function syncButton(){return '<button class="btn light" onclick="openSyncPanel()">Household sync</button>';}
+function openSyncPanel(){const m=document.getElementById('modal');m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><div id="sync-status">'+syncPanel()+'</div></div></div>';m.classList.remove('hide');}
+function showRecoveryKey(){
+ if(!syncMeta)return;const m=document.getElementById('modal');
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>Your private recovery key</h3><p>Save this in your password manager before using another device. Anyone with it can read or change this household backup. Never post it publicly.</p><textarea readonly rows="3" style="width:100%" id="sync-recovery-key">'+esc(syncMeta.key)+'</textarea><button class="btn" onclick="copyRecoveryKey()">Copy key</button> <button class="btn light" onclick="openSyncPanel()">Back</button></div></div>';m.classList.remove('hide');
+}
+async function copyRecoveryKey(){if(!syncMeta)return;try{await navigator.clipboard.writeText(syncMeta.key);showToast('Recovery key copied. Store it securely.');}catch{document.getElementById('sync-recovery-key')?.select();showToast('Select and copy the key manually.');}}
+async function createSyncHousehold(){
+ if(syncBusy||syncMeta?.revision>0||!household.configured)return;
+ if(!confirm('Create a private encrypted cloud backup of this household? Save the recovery key to access it on other devices.'))return;
+ syncBusy=true;syncMessage='Creating encrypted household…';syncRefreshUI();
+ try{
+  syncEnsureHousehold();
+  const key=syncMeta?.key||syncRandomKey();if(!syncMeta)syncSetMeta({key,revision:0,hash:''});
+  const raw=syncSnapshot(),hash=await syncDigest(raw),sealed=await syncSeal(raw,key);
+  const result=await syncRequest('create',key,{sealed});syncSetMeta({key,revision:result.revision,hash});syncMessage='Household created. Save your recovery key.';syncLastCheck=Date.now();showRecoveryKey();
+ }catch(e){syncMessage=e.status===409?'A household may already exist for this key. Use the pending recovery key to join it, or disconnect and start again.':String(e.message||'Setup unavailable.');syncLastError=Date.now();}
+ finally{syncBusy=false;syncRefreshUI();}
+}
+function openJoinSync(){
+ if(syncBusy)return;const m=document.getElementById('modal');
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>Join or restore a household</h3><p>Paste the private recovery key from your existing household. Joining replaces the local household with its encrypted backup only after confirmation. A previous local copy is retained.</p><form class="household-form" onsubmit="joinSync(event)"><label>Recovery key <input type="password" name="key" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64"></label><button class="btn" type="submit">Restore household</button></form><button class="btn light" onclick="openSyncPanel()">Back</button></div></div>';m.classList.remove('hide');
+}
+async function joinSync(event){
+ event.preventDefault();if(syncBusy)return;
+ const key=String(new FormData(event.currentTarget).get('key')||'').trim().toLowerCase();
+ if(!/^[a-f0-9]{64}$/.test(key)){showToast('Enter the 64-character recovery key.');return;}
+ if(syncMeta?.revision>0){showToast('Disconnect this household before joining another.');return;}
+ syncBusy=true;try{
+  const result=await syncRequest('read',key),raw=await syncOpen(result.sealed,key);
+  if(!confirm('Restore this household onto this device? Current local data will be saved as a separate recovery copy.'))return;
+  syncReplaceLocal(raw,{key,revision:result.revision,hash:await syncDigest(raw)});
+ }catch(e){showToast(String(e.message||'Could not restore.'));}finally{syncBusy=false;}
+}
+async function syncNow(manual=false){
+ if(syncBusy||!syncMeta||syncMeta.revision<1||syncConflict||(!manual&&Date.now()-syncLastError<120000)||(!manual&&Date.now()-syncLastCheck<60000))return;
+ syncBusy=true;syncMessage='Checking encrypted backup…';syncRefreshUI();
+ try{
+  const meta={...syncMeta},raw=syncSnapshot(),hash=await syncDigest(raw),dirty=hash!==meta.hash;
+  const remote=await syncRequest('read',meta.key);
+  // Do not overwrite edits made while the network request was running.
+  if(syncSnapshot()!==raw){syncMessage='Local changes saved. Sync again to upload the latest version.';return;}
+  if(remote.revision!==meta.revision){
+   const cloud=await syncOpen(remote.sealed,meta.key),cloudHash=await syncDigest(cloud);
+   if(syncSnapshot()!==raw){syncMessage='Local changes saved. Sync again to review.';return;}
+   if(cloudHash===hash){syncSetMeta({...meta,revision:remote.revision,hash});syncMessage='Up to date.';}
+   else if(dirty){syncConflict={remote,cloud,localHash:hash};syncMessage='Changes on both devices. Choose a version to continue.';if(manual)openSyncPanel();}
+   else{syncReplaceLocal(cloud,{...meta,revision:remote.revision,hash:cloudHash});return;}
+  }else if(dirty){
+   const result=await syncRequest('write',meta.key,{revision:meta.revision,sealed:await syncSeal(raw,meta.key)});
+   syncSetMeta({...meta,revision:result.revision,hash});syncMessage='Local changes backed up.';
+  }else syncMessage='Up to date.';
+  syncLastCheck=Date.now();
+ }catch(e){syncMessage=e.status===409?'Another device just updated the household. Sync again to review the conflict.':'Sync unavailable. Your local changes are safe on this device.';syncLastError=Date.now();}
+ finally{syncBusy=false;syncRefreshUI();if(manual)showToast(syncMessage);}
+}
+async function resolveSyncConflict(keepLocal){
+ if(syncBusy||!syncConflict||!syncMeta)return;
+ if(!confirm(keepLocal?'Replace the cloud version with this device’s current household? The other device will need to sync again.':'Use the cloud household? A previous local copy will be saved on this device.'))return;
+ syncBusy=true;try{
+  const current={...syncMeta},remote=await syncRequest('read',current.key),cloud=await syncOpen(remote.sealed,current.key);
+  if(remote.revision!==syncConflict.remote.revision){syncConflict={remote,cloud};syncMessage='Cloud changed again. Review and choose again.';return;}
+  if(keepLocal){
+   const raw=syncSnapshot(),hash=await syncDigest(raw);localStorage.setItem(SYNC_BACKUP,cloud);
+   const result=await syncRequest('write',current.key,{revision:remote.revision,sealed:await syncSeal(raw,current.key)});
+   syncSetMeta({...current,revision:result.revision,hash});syncConflict=null;syncMessage='Device version backed up.';
+  }else syncReplaceLocal(cloud,{...current,revision:remote.revision,hash:await syncDigest(cloud)});
+ }catch(e){syncMessage='Could not resolve the conflict. Both versions remain unchanged or recoverable; try again.';}
+ finally{syncBusy=false;syncRefreshUI();}
+}
+function syncDisconnect(){if(syncBusy||!confirm('Disconnect this device? Local plans stay here. The cloud household still exists and the recovery key can reconnect it.'))return;localStorage.removeItem(SYNC_META);syncMeta=null;syncConflict=null;syncMessage='Disconnected.';openSyncPanel();}
+function restoreSyncBackup(){if(syncBusy||!confirm('Restore the previous local recovery copy and disconnect sync?'))return;try{const raw=localStorage.getItem(SYNC_BACKUP);if(!raw)throw Error('No local backup.');syncReplaceLocal(raw,null);}catch(e){showToast(String(e.message||'Cannot restore copy.'));}}
+async function syncCheckDirty(){if(!syncMeta||syncMeta.revision<1||syncBusy||syncConflict||document.visibilityState==='hidden')return;try{if(await syncDigest(syncSnapshot())!==syncMeta.hash)await syncNow();}catch{}}
 restoreResearchLunches();
 applyHouseholdStore();
 loadState();
 if (!refreshWeeklyDraft()) render();
 if(!household.configured&&setupDefaults)openHousehold();
-fetchWeeklySales();fetchResearchPlan();
-window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();fetchResearchPlan();});
+fetchWeeklySales();fetchResearchPlan();if(syncMeta?.revision>0)syncNow();
+window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();fetchResearchPlan();syncNow();});
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {refreshWeeklyDraft();fetchResearchPlan();}
+  if (document.visibilityState === 'visible') {refreshWeeklyDraft();fetchResearchPlan();syncNow();}
 });
-setInterval(() => refreshWeeklyDraft(), 60000);
+setInterval(() => {refreshWeeklyDraft();syncCheckDirty();},60000);
 
 function showInstallHelp(){
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
