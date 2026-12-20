@@ -58,7 +58,10 @@ jobs:
               await page.locator('#nutrition-sources .nutri-source-total').waitFor();
               await page.getByLabel('Nutrient group',{exact:true}).selectOption('minerals');
               assert.equal(await page.locator('#nutrition-groups .nutri-axis').count(),9);
-              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2),false,model+' nutrition overflow');
+              const layout=await page.evaluate(()=>({viewport:innerWidth,root:document.documentElement.scrollWidth,body:document.body.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0&&b.right>innerWidth+2}).map(e=>({tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',id:e.id,w:Math.round(e.getBoundingClientRect().width),right:Math.round(e.getBoundingClientRect().right),text:e.textContent.slice(0,100)})).slice(0,30)}));
+              console.log('Nutrition layout',model,JSON.stringify(layout));
+              await page.screenshot({path:'iphone-diagnostic-'+market+'.png',fullPage:false});
+              assert.equal(layout.root>layout.viewport+2,false,model+' nutrition overflow');
               await page.screenshot({path:'iphone-nutrition-'+market+'.png',fullPage:false});
               await page.locator('.bottomnav [data-view=menu]').click();
               const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
