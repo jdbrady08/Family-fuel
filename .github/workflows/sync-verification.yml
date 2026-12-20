@@ -1,0 +1,79 @@
+name: Family Fuel sync verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - recipe_import.py
+      - .github/workflows/sync-verification.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate sync API without accessing real household data
+        run: |
+          python3 - <<'PY'
+          import recipe_import as app
+          import hashlib
+          from unittest.mock import patch
+          auth = 'a' * 64
+          sealed = 'a' * 16 + '.' + 'b' * 48
+          with patch.object(app, 'sync_sql', return_value=[{'revision':'1'}]) as sql:
+              status, result = app.sync_result({'action':'create','auth':auth,'sealed':sealed},'unit-test')
+              assert status == 201 and result['revision'] == 1
+              assert sql.call_args.args[1][0] == hashlib.sha256(auth.encode()).hexdigest()
+          with patch.object(app, 'sync_sql', return_value=[{'revision':'2','sealed':sealed}]):
+              assert app.sync_result({'action':'read','auth':auth},'unit-test')[1]['sealed'] == sealed
+          with patch.object(app, 'sync_sql', return_value=[]):
+              assert app.sync_result({'action':'write','auth':auth,'sealed':sealed,'revision':1},'unit-test')[0] == 409
+              assert app.sync_result({'action':'read','auth':auth},'unit-test')[0] == 404
+          with patch.object(app, 'sync_sql') as sql:
+              assert app.sync_result({'action':'read','auth':'invalid'},'unit-test')[0] == 400
+              sql.assert_not_called()
+          print('API validation and revision guards passed.')
+          PY
+      - name: Validate browser encryption and snapshot schema
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {webcrypto} from 'node:crypto';
+          import assert from 'node:assert/strict';
+          globalThis.crypto = webcrypto;
+          const html=fs.readFileSync('index.html','utf8');
+          const source=html.slice(html.indexOf('function syncParse(raw)'),html.indexOf('async function syncRequest('));
+          const methods=new Function('SYNC_KEYS',source+';return {syncParse,syncRandomKey,syncAuth,syncSeal,syncOpen}')( ['familyFuel.household.v1','familyFuel.v2'] );
+          const raw=JSON.stringify({schema:1,data:{'familyFuel.household.v1':JSON.stringify({configured:true,adults:2,children:0})}});
+          const key=methods.syncRandomKey();
+          const sealed=await methods.syncSeal(raw,key);
+          assert.equal(await methods.syncOpen(sealed,key),raw);
+          assert.notEqual(await methods.syncAuth(key),key);
+          assert.notEqual(await methods.syncSeal(raw,key),sealed);
+          await assert.rejects(methods.syncOpen(sealed,methods.syncRandomKey()));
+          assert.throws(()=>methods.syncParse(JSON.stringify({schema:1,data:{'familyFuel.sync.v1':'key'}})));
+          console.log('AES-GCM round-trip, random nonce, wrong-key rejection, and snapshot validation passed.');
+          JS
+      - name: Read-only live endpoint smoke test
+        run: |
+          python3 - <<'PY'
+          import json, secrets, time, urllib.request, urllib.error
+          url='https://family-fuel-recipe-import.onrender.com/sync'
+          body=json.dumps({'action':'read','auth':secrets.token_hex(32)}).encode()
+          request=urllib.request.Request(url,data=body,headers={'Content-Type':'application/json','Origin':'https://family-fuel.onrender.com'})
+          for i in range(3):
+              try:
+                  with urllib.request.urlopen(request,timeout=45) as res:
+                      raise RuntimeError('Unexpected result for an unused random key')
+              except urllib.error.HTTPError as err:
+                  if err.code==404 and 'Household not found' in err.read().decode():
+                      print('Live API reached the database and rejected an unknown household key.')
+                      break
+                  if i==2: raise
+              except (TimeoutError, urllib.error.URLError):
+                  if i==2: raise
+              time.sleep(5)
+          PY
