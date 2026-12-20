@@ -1,0 +1,69 @@
+name: iPhone UI checks
+on:
+  push:
+    branches: [main]
+    paths: [index.html, service-worker.js, .github/workflows/iphone-ui.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install development-only browser test tools
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.51.1
+          npx playwright install --with-deps webkit
+      - name: Test iPhone-sized WebKit flows
+        run: |
+          python3 -m http.server 8765 >/tmp/familyfuel-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {webkit,devices} from '@playwright/test';
+          import assert from 'node:assert/strict';
+          const browser=await webkit.launch();
+          try {
+            for(const [model,market] of [['iPhone SE','kansas-city'],['iPhone 13','trophy-club'],['iPhone 13 Pro Max','virginia']]){
+              const context=await browser.newContext({...devices[model],serviceWorkers:'block'});
+              await context.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')?r.continue():r.abort());
+              const page=await context.newPage(),errors=[];
+              page.on('pageerror',e=>errors.push(String(e)));
+              await page.goto('http://127.0.0.1:8765/?setup='+market);
+              await page.getByRole('button',{name:'Set up my household'}).click();
+              await page.getByRole('heading',{name:'Who are we cooking for?'}).waitFor();
+              await page.getByRole('button',{name:'Continue to my menu'}).click();
+              await page.getByRole('button',{name:'Not now',exact:true}).click();
+              await page.getByRole('button',{name:'Start this plan',exact:true}).click();
+              await page.locator('.bottomnav [data-view=shopping]').click();
+              await page.locator('.shopping-hero').waitFor();
+              const first=page.locator('.grocery-row input[type=checkbox]').first();
+              const id=await first.getAttribute('id');
+              await first.check();
+              assert.equal(await page.locator('#'+id).count(),0);
+              await page.getByRole('button',{name:'All items',exact:true}).click();
+              assert.equal(await page.locator('#'+id).isChecked(),true);
+              await page.locator('.bottomnav [data-view=more]').click();
+              await page.getByRole('button',{name:/Weekly local email/}).click();
+              await page.getByRole('heading',{name:'Get your weekly email'}).waitFor();
+              assert.equal(await page.locator('input[name=consent]').isChecked(),false);
+              await page.getByRole('button',{name:'Not now',exact:true}).click();
+              await page.locator('.bottomnav [data-view=menu]').click();
+              const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
+              assert.equal(overflow,false,model+' horizontal overflow');
+              assert.deepEqual(errors,[]);
+              await page.screenshot({path:'iphone-'+market+'.png',fullPage:false});
+              await context.close();
+              console.log(model,market,'passed');
+            }
+          } finally {await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-ui-screenshots
+          path: iphone-*.png
+          if-no-files-found: ignore
