@@ -23,6 +23,7 @@ body{background:#f6f4ed}.shell{max-width:1060px}.top{margin-bottom:10px}.tabs{ma
 @media(max-width:650px){.shell{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:105px}.tabs{display:none}.top{margin-bottom:12px}.home-overview{padding:16px}.home-overview h2{font-size:25px}.home-tiles>*,.review-stats>div{padding:9px}.home-tiles strong,.review-stats strong{font-size:22px}.review-actions .btn{flex:1}.draft-grid{grid-template-columns:1fr}.draft-recipe img{height:150px}.bottomnav button{min-width:44px}.home-quick .btn{flex:1}.panel{padding:15px}.meal img{height:180px}}
 .smart-swap-card{border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;background:#fffefa}.smart-swap-card h4{font:700 20px Georgia;margin:6px 0}.smart-swap-card p{margin:9px 0;color:var(--muted)}.smart-swap-card .btn{width:100%}.smart-swap-recipe{display:flex;gap:12px;align-items:center;margin:6px 0}.smart-swap-recipe img{width:90px;height:78px;object-fit:cover;border-radius:10px}.smart-swap-metrics{font-size:12px;font-weight:650}.smart-swap-card .eyebrow{color:var(--green)}
 .nutrition-profile{margin-bottom:16px}.nutrition-profile details{margin-top:12px}.nutrition-profile td,.nutrition-profile th{padding:5px 0;border-bottom:1px solid var(--line)}.household-form select{width:100%;min-height:44px}.nutrition-profile summary{cursor:pointer;font-weight:650}
+.kitchen-panel h3{font:700 26px Georgia}.kitchen-actions,.kitchen-stats{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stock-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}.stock-row p{margin:4px 0}.stock-row small,.stock-credit{color:var(--green);font-weight:600}.stock-row-actions{display:grid;gap:5px;min-width:96px}.stock-row-actions .link{min-height:40px}.stock-row>div:first-child{min-width:0;overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -1027,7 +1028,7 @@ function draftWeek(week, previousMeals, previousLunches) {
     let bestRank = -Infinity;
     candidates.forEach((candidate, i) => {
       if (preferFresh && !candidate.fresh) return;
-      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients) + 0.25*diversityRank(candidate.recipe,selected).score;
+      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients) + 0.25*diversityRank(candidate.recipe,selected).score + 1.5*stockRecipeEvidence(candidate.recipe,selected,week).score;
       if (rank + cuisinePreference(candidate.recipe) > bestRank) {
         bestIndex = i;
         bestRank = rank + cuisinePreference(candidate.recipe);
@@ -1109,7 +1110,7 @@ function draftRecipeCard(m){
 }
 function weeklyDraftView() {
   if (!weeklyDraft) return '';
-  const plan=weeklyDraft, coverage=draftCoverage(plan), groceries=shoppingItems(plan);
+  const plan=weeklyDraft, coverage=draftCoverage(plan), groceryRows=shoppingItems(plan),groceries=groceryRows.filter(g=>!g.removed),stockCovered=groceryRows.filter(g=>g.inventoryCovered).length;
   const partial=plan.published||plan.meals.some(m=>m.imported)||plan.lunchSelection.some(i=>i>=builtInLunchCount);
   const matched=groceries.filter(g=>matchedSales([g.name]).length).length;
   return `<section class="panel weekly-review" id="weekly-review">
@@ -1117,12 +1118,12 @@ function weeklyDraftView() {
     <p>${plan.researched?'From the published weekly email menu, with quantities adapted for your household.':'Prepared automatically for your household.'} Your current plan stays untouched until you start this one.</p>${researchPlan?.week===plan.week&&localTexas()&&dinnerSlots()===5&&lunchSlots()===4?`<button class="link" onclick="switchResearchDraft()">${plan.researched?'Use personalized recipe-library draft instead':'Use published email menu instead'}</button>`:''}
     <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
     <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button></div>
-    <small>${matched} possible sale matches · total cost unknown · check package sizes and coupons.</small>
+    <small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
     <details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
       <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
       <h4>Quick lunches · serves ${lunchCount()}</h4><div class="draft-lunches">${plan.lunchSelection.map(i=>{const l=allLunches[i];return '<details><summary>'+esc(l[0])+' · '+esc(l[2])+'</summary><p>'+esc(l[1])+'</p><ul>'+householdLines(lunchGroceries[i]||[],lunchCount()/4).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>'}).join('')||'<p>No lunches planned.</p>'}</div>
       <details><summary>Estimated nutrition · ${partial?'Incomplete estimates':esc(formatCoverage(coverageScore(coverage)))+' / 100'}</summary><p>These planned meals only, averaged across household attendance and compared with seven days of ${referenceProfile().mode==='dri-v1'?'age-adjusted household reference amounts':'generic FDA label Daily Values'}. Missing ingredient data and other meals are excluded; not individual intake.</p>${coverage.map((v,i)=>'<div class="preview-nutrient"><span>'+esc(nutrientTargets[i][0])+'</span><progress max="100" value="'+v+'"></progress><span>'+esc(formatCoverage(v))+'%</span></div>').join('')}</details>
-      <details><summary>Consolidated groceries · ${groceries.length} items</summary><p>Preview only; the editable checklist becomes available after starting the plan. Costs unknown unless separately confirmed.</p><ul>${groceries.map(g=>'<li>'+esc(g.label)+(matchedSales([g.name]).length?' <small>· possible sale match</small>':'')+'</li>').join('')}</ul></details>
+      <details><summary>Consolidated groceries · ${groceries.length} items</summary><p>Preview only; the editable checklist becomes available after starting the plan. Inventory credits are not reserved for this draft; review remaining stock before starting. Costs unknown unless separately confirmed.</p><ul>${groceries.map(g=>'<li>'+esc(g.label)+(g.stockCredit?' <small>· kitchen stock: '+esc(g.stockCredit)+'</small>':'')+(matchedSales([g.name]).length?' <small>· possible sale match</small>':'')+'</li>').join('')}</ul></details>
       ${plan.priorities.length?'<p>Recent nutrient priorities: '+esc(plan.priorities.map(({i})=>nutrientTargets[i][0]).join(', '))+'</p>':''}
     </details>
   </section>`;
@@ -1153,9 +1154,9 @@ function homeOverview(){
  const items=shoppingItems().filter(i=>!i.removed),done=items.filter(i=>i.done).length;
  const completed=Object.values(eaten).filter(Boolean).length+Object.values(lunchDone).filter(Boolean).length;
  const total=meals.length+lunchSelection.length;
- return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+(meals.some(m=>m.researchWeek)||lunchSelection.some(i=>i>=builtInLunchCount)?'Partial':esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions))))))+'</strong><span>Nutrition score /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shop this plan</button><button class="btn outline" onclick="openHousehold()">Household settings</button></div></section>';
+ return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+(meals.some(m=>m.researchWeek)||lunchSelection.some(i=>i>=builtInLunchCount)?'Partial':esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions))))))+'</strong><span>Nutrition score /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shop this plan</button><button class="btn outline" onclick="openHousehold()">Household settings</button><button class="btn outline" onclick="setView(&quot;kitchen&quot;)">Kitchen · '+kitchenStock.length+' items</button></div></section>';
 }
-function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'</details>';}
+function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'<button class="btn light" onclick="setView(&quot;kitchen&quot;)">Pantry &amp; freezer</button></details>';}
 function menuView(){return `${homeOverview()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>${meals.length} flavor-forward dinners · serves ${familyCount()} · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${esc(l[0])}</h4><p>${esc(l[1])}</p><small style="color:var(--green)">${esc(l[2])} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1199,7 +1200,7 @@ function smartSaleEvidence(recipe,others){
  const unique=[...new Map(offers.map(o=>[[o.store||'Tom Thumb',o.term,o.unit].join('|'),o])).entries()];
  const fresh=unique.filter(([k])=>!used.has(k)).map(([,o])=>o);
  const score=unique.length+fresh.length*0.5+fresh.reduce((sum,o)=>sum+(o.confidence==='verified'&&Number.isFinite(o.regular)&&o.regular>o.price?Math.min(1,(o.regular-o.price)/o.regular):0),0);
- return {score,offers:unique.map(([,o])=>o),fresh};
+ const stock=stockRecipeEvidence(recipe,others);return {score:score+1.5*stock.score,offers:unique.map(([,o])=>o),fresh,stock};
 }
 function smartSwapCandidates(index){
  const original=meals[index];if(!original)return [];
@@ -1225,7 +1226,7 @@ function chooseSmartSwaps(candidates){
  ];
  // Keep the actual winner in each category, combining labels when it wins more than one.
  for(const [key,label,compare] of ranked){
-   if(key==='value'&&!candidates.some(c=>c.value.offers.length)){result.push({key,label,unavailable:true});continue;}
+   if(key==='value'&&!candidates.some(c=>c.value.offers.length||c.value.stock.score>0)){result.push({key,label,unavailable:true});continue;}
    const ordered=[...candidates].sort(compare);const winner=ordered[0];if(!winner)continue;
    result.push({key,label,...winner});selected.add(winner.recipe.name);
  }
@@ -1239,9 +1240,9 @@ function swapMeal(i){
  smartSwapSession={index:i,original:currentMeal,choices};
  const m=document.getElementById('modal');
  m.innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><span class="eyebrow">SMART DINNER SWAP</span><h3>Replace '+esc(currentMeal.name)+'</h3><p>Three checks against the rest of your week. Existing sides and healthy additions stay with this dinner.</p>'+choices.map((c,j)=>{
-   if(c.unavailable)return '<section class="smart-swap-card"><h4>Best value</h4><p>No current supported sale matches. No cheapest meal or dollar savings can be established.</p></section>';
+   if(c.unavailable)return '<section class="smart-swap-card"><h4>Best value</h4><p>No current supported sale matches or measured kitchen stock matches. No cheapest meal or dollar savings can be established.</p></section>';
    const d=c.diversity;
-   const note=c.key==='nutrition'?(c.gaps.length?'Improves estimated coverage of '+c.gaps.map(x=>x.name).join(', ')+'.':'No measured nutrient gaps improved; highest ranked available alternative.'):c.key==='diversity'?[d.newProtein?'Adds '+d.protein+' as a new main protein':d.protein?d.protein+' already appears '+d.proteinRepeats+' time(s)':'Main protein not identified',d.newCuisine?'Adds '+d.cuisine+' cuisine':d.cuisine?d.cuisine+' already appears '+d.cuisineRepeats+' time(s)':'Cuisine not classified',d.newPlants.length?'Adds '+d.newPlants.join(', '):'No new tracked plant groups'].join(' · '):c.value.offers.length+' possible offer match(es): '+c.value.offers.map(o=>o.term+' ('+(o.store||'Tom Thumb')+')').join(', ')+'. Confirm exact product, units and checkout price; total cost unknown.';
+   const note=c.key==='nutrition'?(c.gaps.length?'Improves estimated coverage of '+c.gaps.map(x=>x.name).join(', ')+'.':'No measured nutrient gaps improved; highest ranked available alternative.'):c.key==='diversity'?[d.newProtein?'Adds '+d.protein+' as a new main protein':d.protein?d.protein+' already appears '+d.proteinRepeats+' time(s)':'Main protein not identified',d.newCuisine?'Adds '+d.cuisine+' cuisine':d.cuisine?d.cuisine+' already appears '+d.cuisineRepeats+' time(s)':'Cuisine not classified',d.newPlants.length?'Adds '+d.newPlants.join(', '):'No new tracked plant groups'].join(' · '):(c.value.stock.names.length?'Uses kitchen stock: '+c.value.stock.names.join(', ')+'. ':'')+c.value.offers.length+' possible offer match(es)'+(c.value.offers.length?': '+c.value.offers.map(o=>o.term+' ('+(o.store||'Tom Thumb')+')').join(', '):'')+'. Confirm exact quantities and checkout price; total cost unknown.';
    return '<section class="smart-swap-card"><span class="eyebrow">'+esc(c.label)+'</span><div class="smart-swap-recipe">'+recipePhoto(c.recipe)+'<div><h4>'+esc(c.recipe.name)+'</h4><small>'+esc(c.recipe.cuisine||'')+' · '+esc(c.recipe.time||'')+'</small></div></div><p>'+esc(note)+'</p><p class="smart-swap-metrics">'+(c.partial?'Partial nutrient estimate':'Estimated weekly nutrition: '+esc(formatCoverage(c.score))+'/100 ('+(c.delta>=0?'+':'')+c.delta.toFixed(1)+')')+' · '+c.value.offers.length+' sale leads</p><button class="btn" onclick="applySmartSwap('+j+')">Choose this dinner</button></section>';
  }).join('')+'<p class="note">Diversity estimates use main protein, cuisine family and ingredient-based plant groups. These are heuristic rankings, not allergy screening or verified basket savings. Review any planned leftover dependencies.</p><button class="btn outline" onclick="closeModal()">Keep current dinner</button></div></div>';
  m.classList.remove('hide');
@@ -1322,7 +1323,7 @@ function defaultGroceryStore(term) {
     ? 'tomthumb' : 'walmart';
 }
 
-function shoppingItems(plan = null) {
+function rawShoppingItems(plan = null) {
   const planMeals=plan?plan.meals:meals, planLunches=plan?plan.lunchSelection:lunchSelection, planAdditions=plan?[]:additions;
   const planAssignments=plan?{}:groceryAssignments, planChecked=plan?{}:checked, planRemoved=plan?[]:removedGroceries;
   const groups = [
@@ -1383,6 +1384,7 @@ function shoppingItems(plan = null) {
     const quantityNote = item.unspecified && quantity ? ' · some amounts unspecified' : '';
     return {
       key: item.key, name: item.name, meal: [...item.sources].join(' · '),
+      quantities:[...item.quantities], unspecified:item.unspecified, hasSides:item.sideQuantities.size>0,
       label: (item.original.length === 1 ? item.original[0] :
         item.name + (quantity ? ' — ' + quantity + quantityNote : '')) +
         (item.sideQuantities.size ? ' · ' + [...item.sideQuantities.values()].map(side => side.portions + ' side portions of ' + side.portion).join(' + ') : ''),
@@ -1394,6 +1396,86 @@ function shoppingItems(plan = null) {
   });
 }
 
+// Household stock stays local. Only exact ingredient names and compatible measured units are credited.
+const STOCK_KEY='familyFuel.stock.v1';
+const stockUnits={kg:['mass',1000],g:['mass',1],mg:['mass',.001],lb:['mass',453.59237],oz:['mass',28.349523125],cup:['cup',1],tbsp:['tbsp',1],tsp:['tsp',1],'':['count',1],count:['count',1]};
+const stockPlaces=['Pantry','Fridge','Freezer'];
+function stockUnitLabel(u){return u===''?'count':u;}
+function stockName(value){return String(value||'').trim().toLowerCase().replace(/\s+/g,' ');}
+function stockIngredientKey(name){const n=stockName(name);return 'ingredient:'+(Object.hasOwn(groceryAliases,n)?stockName(groceryAliases[n]):n);}
+function stockDateValid(d){return !d||(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&dateKey(weekDate(d))===d);}
+function stockValid(e){return e&&typeof e.id==='string'&&typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=120&&Number.isFinite(e.qty)&&e.qty>0&&e.qty<=1e7&&Object.hasOwn(stockUnits,e.unit)&&stockPlaces.includes(e.place)&&stockDateValid(e.date)&&typeof e.note==='string'&&e.note.length<=240;}
+let kitchenStock=readCollection(STOCK_KEY).filter(stockValid);
+let stockFilter='All',stockEditorId=null;
+function stockHorizon(week){const today=dateKey(new Date());return week?([today,dateKey(weekDate(week,6))].sort()[1]):today;}
+function stockAvailable(week){const horizon=stockHorizon(week);return kitchenStock.filter(e=>!e.date||e.date>=horizon).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));}
+function stockPool(week){return stockAvailable(week).map(e=>({...e,remaining:e.qty*stockUnits[e.unit][1]}));}
+function stockFormat(v){return Number(v.toFixed(4)).toString();}
+function stockMeasure(v,u){return stockFormat(v)+' '+stockUnitLabel(u);}
+function stockTake(pool,key,unit,needed){
+ if(!Object.hasOwn(stockUnits,unit)||!Number.isFinite(needed)||needed<=0)return 0;
+ const [kind,factor]=stockUnits[unit];let need=needed*factor,taken=0;
+ for(const e of pool){if(stockIngredientKey(e.name)!==key||stockUnits[e.unit][0]!==kind||e.remaining<=0)continue;const n=Math.min(need,e.remaining);e.remaining-=n;need-=n;taken+=n;if(need<=1e-8)break;}
+ return taken/factor;
+}
+function stockApply(rows,week){
+ const pool=stockPool(week);
+ return rows.map(row=>{
+   // Unknown quantities, sides and package-size units are deliberately left on the shopping list.
+   if(row.unspecified||row.hasSides||!row.quantities.length)return row;
+   const reductions=row.quantities.map(([u,[lo,hi]])=>({u,lo,hi,taken:stockTake(pool,row.key,u,hi)}));
+   if(!reductions.some(x=>x.taken>1e-8))return row;
+   const remaining=reductions.map(x=>({...x,low:Math.max(0,x.lo-x.taken),high:Math.max(0,x.hi-x.taken)}));
+   const covered=remaining.every(x=>x.high<=1e-8);
+   const parts=remaining.filter(x=>x.high>1e-8).map(x=>(Math.abs(x.low-x.high)<1e-8?stockFormat(x.high):stockFormat(x.low)+'–'+stockFormat(x.high))+' '+stockUnitLabel(x.u));
+   const credit=reductions.filter(x=>x.taken>1e-8).map(x=>stockMeasure(x.taken,x.u)).join(' + ');
+   return {...row,originalLabel:row.label,label:covered?row.name+' — covered by stock':row.name+' — buy '+parts.join(' + '),stockCredit:credit,inventoryCovered:covered,manualRemoved:row.removed,removed:row.removed||covered,remainingQuantities:remaining.filter(x=>x.high>1e-8).map(x=>[x.u,[x.low,x.high]])};
+ });
+}
+function shoppingItems(plan=null){return stockApply(rawShoppingItems(plan),plan?.week||weekStart);}
+function stockRecipeEvidence(recipe,others=[],week=weekStart){
+ const pool=stockPool(week),consume=(r,credit)=>{
+   let sum=0;const names=new Set();
+   for(const line of householdLines(r.ingredients||[],familyCount()/7)){
+     const p=groceryIngredient(line),need=p.amounts?.at(-1);
+     if(!need||!Object.hasOwn(stockUnits,p.unit))continue;
+     const got=stockTake(pool,stockIngredientKey(p.name),p.unit,need);
+     if(credit&&got>1e-8){sum+=Math.min(1,got/need);names.add(p.name);}
+   }
+   return {score:Math.min(4,sum),names:[...names]};
+ };
+ // Reserve other dinners first so that the same freezer quantity cannot improve every candidate.
+ others.forEach(r=>consume(r,false));return consume(recipe,true);
+}
+function setStockFilter(value){if(value==='All'||stockPlaces.includes(value)){stockFilter=value;render();}}
+function stockView(){
+ const today=dateKey(new Date()),soon=dateKey(weekDate(today,3)),shown=kitchenStock.filter(e=>stockFilter==='All'||e.place===stockFilter).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name));
+ const dated=kitchenStock.filter(e=>e.date&&e.date<=soon);
+ return '<section class="panel kitchen-panel"><span class="eyebrow">YOUR KITCHEN</span><h3>Pantry &amp; freezer</h3><p>Record what you have, use older stock first, and buy only what your weekly plan still needs.</p><div class="kitchen-actions"><button class="btn" onclick="openStockEditor()">Add inventory</button><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shopping list</button></div><div class="kitchen-stats">'+stockPlaces.map(p=>'<button class="btn outline" onclick="setStockFilter(&quot;'+p+'&quot;)">'+p+' · '+kitchenStock.filter(e=>e.place===p).length+'</button>').join('')+'<button class="btn light" onclick="setStockFilter(&quot;All&quot;)">All</button></div>'+(dated.length?'<p class="note">'+dated.length+' item(s) with a review date today, overdue, or within three days. Check condition and storage before using; a date is not a safety guarantee.</p>':'')+'<h4>'+esc(stockFilter)+' inventory</h4>'+(shown.length?shown.map(e=>'<article class="stock-row"><div><strong>'+esc(e.name)+'</strong><p>'+esc(stockMeasure(e.qty,e.unit))+' · '+esc(e.place)+'</p>'+(e.date?'<small>'+ (e.date<today?'Review date passed: ':e.date<=soon?'Review soon: ':'Review by: ')+esc(e.date)+'</small>':'<small>No review date set</small>')+(e.note?'<p>'+esc(e.note)+'</p>':'')+'</div><div class="stock-row-actions"><button class="btn light" onclick="openStockEditor(&quot;'+esc(e.id)+'&quot;)">Edit / use</button><button class="link" onclick="removeStock(&quot;'+esc(e.id)+'&quot;)">Remove</button></div></article>').join(''):'<p>No items here yet. Add a few things you already have, such as frozen chicken or rice.</p>')+'<p class="note">Inventory is a manual on-hand record. No stock is consumed automatically when a meal is marked made. Update amounts after use and before starting a new week. Credits are estimates, not reservations or food-safety determinations. Review dates earlier than the end of the plan are excluded from automatic deductions.</p></section>';
+}
+function openStockEditor(id=null,groceryIndex=null){
+ const existing=kitchenStock.find(e=>e.id===id),row=Number.isInteger(groceryIndex)?shoppingItems()[groceryIndex]:null;
+ stockEditorId=existing?.id||null;
+ const q=row?.remainingQuantities||row?.quantities||[],prefill=q.length===1&&Object.hasOwn(stockUnits,q[0][0])?q[0]:null;
+ const e=existing||{name:row?.name||'',qty:prefill?prefill[1][1]:'',unit:prefill?stockUnitLabel(prefill[0]):'lb',place:'Pantry',date:'',note:''};
+ const m=document.getElementById('modal');
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>'+(existing?'Update remaining stock':'Add kitchen inventory')+'</h3><p>Enter the amount actually on hand, not the amount needed for a recipe. Use the same ingredient name and compatible unit as the shopping list for automatic credits.</p><form class="household-form" onsubmit="saveStock(event)"><label>Ingredient <input name="name" maxlength="120" required value="'+esc(e.name)+'" placeholder="e.g. salmon"></label><label>Quantity remaining <input name="qty" type="number" min="0.0001" max="10000000" step="any" required value="'+esc(e.qty)+'"></label><label>Unit <select name="unit">'+['lb','oz','g','kg','mg','count','cup','tbsp','tsp'].map(u=>'<option '+(u===stockUnitLabel(e.unit)?'selected':'')+' value="'+u+'">'+u+'</option>').join('')+'</select></label><label>Storage <select name="place">'+stockPlaces.map(p=>'<option '+(p===e.place?'selected':'')+'>'+p+'</option>').join('')+'</select></label><label>Review by date (optional) <input name="date" type="date" value="'+esc(e.date)+'"></label><label>Notes (optional) <input name="note" maxlength="240" value="'+esc(e.note)+'" placeholder="Package or freeze date"></label><button class="btn" type="submit">Save inventory</button>'+(existing?'<button class="btn outline" type="button" onclick="removeStock(&quot;'+esc(existing.id)+'&quot;)">Used up / remove</button>':'')+'</form></div></div>';m.classList.remove('hide');
+}
+function saveStock(event){
+ event.preventDefault();const f=new FormData(event.currentTarget);
+ const e={id:stockEditorId||('stock-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)),name:String(f.get('name')||'').trim(),qty:Number(f.get('qty')),unit:String(f.get('unit')||''),place:String(f.get('place')||''),date:String(f.get('date')||''),note:String(f.get('note')||'').trim()};
+ if(!stockValid(e)){showToast('Check ingredient, amount, unit and date.');return;}
+ const next=stockEditorId?kitchenStock.map(x=>x.id===stockEditorId?e:x):[...kitchenStock,e];if(updateStock(next)){stockEditorId=null;closeModal();}
+}
+function removeStock(id){if(!kitchenStock.some(e=>e.id===id)||!confirm('Remove this item from kitchen inventory?'))return;if(updateStock(kitchenStock.filter(e=>e.id!==id))){stockEditorId=null;closeModal();}}
+function updateStock(next){
+ if(!Array.isArray(next)||!next.every(stockValid)||!household.configured)return false;
+ const active=Boolean(localStorage.getItem(STORAGE_KEY)),before=active?new Map(shoppingItems().map(x=>[x.key,x])):new Map();
+ if(!storeCollection(STOCK_KEY,next))return false;kitchenStock=next;
+ if(active){for(const row of shoppingItems()){const old=before.get(row.key);if(old&&old.label!==row.label){checked[row.key]=false;removedGroceries=removedGroceries.filter(k=>k!==row.key);}}persistState();}
+ if(weeklyDraft)weeklyDraft=draftWeek(weeklyDraft.week,meals,lunchSelection);
+ render();showToast('Kitchen inventory updated. Shopping quantities recalculated.');return true;
+}
 function removeGrocery(index) {
   const item = shoppingItems()[index];
   if (!item || item.removed) return;
@@ -1406,7 +1488,7 @@ function removeGrocery(index) {
 
 function restoreGrocery(index) {
   const item = shoppingItems()[index];
-  if (!item?.removed) return;
+  if (!item?.removed || item.inventoryCovered) return;
   removedGroceries = removedGroceries.filter(key => key !== item.key);
   persistState();
   render();
@@ -1448,12 +1530,12 @@ function shopView() {
   const sections = Object.entries(groceryStores).map(([key, store]) => {
     const list = items.filter(item => !item.removed && item.store === key);
     const checkedCount = list.filter(item => item.done).length;
-    const rows = list.map(({index, name, label, meal, done}) => {
+    const rows = list.map(({index, name, label, meal, done, stockCredit}) => {
       const query = new URLSearchParams({q: name});
       return `<div class="grocery-row">
         <label class="shopitem ${done ? 'done' : ''}"><input id="grocery-check-${index}" type="checkbox"
           ${done ? 'checked' : ''} onchange="checkGrocery(${index},this.checked)"><span>${esc(label)}</span></label>
-        <small>${esc(meal)}</small>
+        <small>${esc(meal)}</small>${stockCredit?`<small class="stock-credit">Already in kitchen: ${esc(stockCredit)}</small>`:''}
         ${matchedSales([name]).map(o=>`<small>${esc(o.store || 'Tom Thumb')}: ${o.price.toFixed(2)}/${esc(o.unit)} · through ${esc(o.until)} · ${esc(o.note)}</small>`).join('')}
         <div class="grocery-actions">
           <select id="grocery-store-${index}" aria-label="Store for ${esc(name)}" onchange="moveGrocery(${index},this.value)">
@@ -1461,7 +1543,7 @@ function shopView() {
               `<option value="${value}" ${key === value ? 'selected' : ''}>${retailer.name}</option>`).join('')}
           </select>
           <a class="link" href="${esc(store.name==='Walmart'?'https://www.walmart.com/search?'+query.toString():store.url)}" target="_blank" rel="noopener noreferrer">Open ${esc(store.name)}</a>
-          <button class="link" onclick="copyGrocerySearch(${index})">Copy item name</button>
+          <button class="link" onclick="copyGrocerySearch(${index})">Copy item name</button><button class="link" onclick="openStockEditor(null,${index})">Record in kitchen</button>
           <button class="link" aria-label="Remove ${esc(name)} from shopping" onclick="removeGrocery(${index})">Remove</button>
         </div></div>`;
     }).join('');
@@ -1471,12 +1553,13 @@ function shopView() {
         <button class="btn light" onclick="exportShopping('${key}')" ${list.length ? '' : 'disabled'}>Export list</button></div></div>
       ${rows || '<p>No items assigned to this store.</p>'}</section>`;
   }).join('');
-  const removed = items.filter(item => item.removed);
+  const covered = items.filter(item=>item.inventoryCovered);
+  const removed = items.filter(item => item.removed&&!item.inventoryCovered);
   const removedSection = removed.length ? `<details class="panel grocery-removed">
-    <summary id="removed-groceries">Already have (${removed.length})</summary>
+    <summary id="removed-groceries">Manually removed (${removed.length})</summary>
     ${removed.map(({label, index}) => `<div class="shopitem"><span>${esc(label)}</span>
       <button class="link" onclick="restoreGrocery(${index})">Restore</button></div>`).join('')}</details>` : '';
-  return `<div class="section-head"><div><h3>Shopping lists</h3>
+  return `<section class="panel"><h3>Shop from your kitchen first</h3><p>${covered.length} ingredients fully covered · ${items.filter(i=>i.stockCredit&&!i.inventoryCovered).length} partially covered by measured inventory.</p><button class="btn light" onclick="setView('kitchen')">Pantry &amp; freezer</button>${covered.length?`<details><summary>Covered by inventory</summary><ul>${covered.map(i=>'<li>'+esc(i.name)+' · '+esc(i.stockCredit)+'</li>').join('')}</ul></details>`:''}<p class="note">Review stock and package sizes before checkout. Uncertain quantities and items with review dates before the end of the plan are not automatically deducted.</p></section><div class="section-head"><div><h3>Shopping lists</h3>
     <p>Remove items you already have or change their store. To search a retailer’s site, copy the item name and paste it into the store’s search.</p></div>
     <button class="btn light" onclick="window.print()">Print lists</button></div>
     ${sections}${removedSection}<div class="note">These are Family Fuel checklists. Check prices and stock for your location on the retailer’s site.</div>`;
@@ -1531,7 +1614,7 @@ function restoreDismissedRecs() {
   render();
 }
 function markEaten(i){eaten[i]=!eaten[i];persistState();showToast(eaten[i]?'Marked as eaten':'Eaten status removed');closeModal();render()}
-function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():!localStorage.getItem(STORAGE_KEY)?weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
+function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():current==='kitchen'?stockView():!localStorage.getItem(STORAGE_KEY)?weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
 const HISTORY_KEY = 'familyFuel.history.v1';
 const LIBRARY_KEY = 'familyFuel.recipes.v1';
 let weekHistory = readCollection(HISTORY_KEY);
