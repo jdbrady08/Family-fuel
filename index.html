@@ -41,6 +41,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 @media(max-width:650px){.nutrition-hero{padding:18px}.nutri-ring{width:108px;height:108px}.nutri-ring>div{width:90px;height:90px}.nutri-ring strong{font-size:28px}.nutri-hero-main{gap:12px}.nutrition-hero h2{font-size:25px}.nutri-hero-main h3{font-size:19px}.nutri-insights{gap:8px}.nutri-insights .panel{padding:12px}.nutri-insights h3{font-size:17px}.nutri-insight-row{font-size:12px}.nutri-insights .eyebrow{font-size:9px}}
 @media(max-width:365px){.nutri-ring{width:96px;height:96px}.nutri-ring>div{width:79px;height:79px}.nutri-ring strong{font-size:24px}.nutri-hero-main h3{font-size:17px}.nutri-insights{grid-template-columns:1fr}}
 .nutri-teamwork summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:650;color:var(--green)}.nutri-teamwork article h4{font-size:17px}.nutri-teamwork a{color:var(--green);text-underline-offset:2px}.nutri-insights .link{min-height:44px;text-align:left;font-size:13px}#nutrition-additions{scroll-margin-top:12px}
+.food-pattern,.complement-panel,.nutrition-trend-panel{margin:16px 0}.food-pattern>p,.complement-panel>p,.nutrition-trend-panel>p{color:var(--muted);font-size:14px}.food-pattern details{border-top:1px solid var(--line);padding:8px 0}.food-pattern summary{min-height:44px;padding:6px 0;cursor:pointer;font-weight:650}.food-pattern summary small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-left:18px}.food-pattern a{color:var(--green)}.complement-panel article{border-top:1px solid var(--line);padding:12px 0}.complement-panel article h4{font:700 19px Georgia;margin:5px 0}.complement-panel article p{font-size:14px;margin:5px 0}.trend-summary{display:grid;gap:5px;background:var(--sage);padding:14px;border-radius:12px}.trend-summary strong{font:700 25px Georgia}.trend-summary small{color:var(--muted)}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -912,6 +913,61 @@ function nutritionGroupRows(data,filter='all'){
  return '<div class="nutri-axis"><div class="nutri-axis-heading"><span>'+esc(a.name)+'</span><strong>'+esc(formatCoverage(a.value))+'%</strong></div><div class="nutri-stacked" role="img" aria-label="'+esc(a.name)+' '+esc(formatCoverage(a.value))+' percent of weekly reference"><span class="from-dinner" style="width:'+a.dinner*scale+'%"></span><span class="from-lunch" style="width:'+a.lunch*scale+'%"></span><span class="from-additions" style="width:'+a.added*scale+'%"></span></div><small>'+esc(nutriAmount(a.amount*familyCount()))+' / '+esc(nutriAmount(data.daily[i]*7*familyCount()))+' '+nutrientUnit(i)+(a.rawPercent>100?' · above reference (bar capped)':'')+(a.amount===0?' · no contribution estimated':'')+'</small></div>';
  }).join('')+'</section>').join('');
 }
+// Additional food-pattern signals are not included in the 22-nutrient coverage score.
+const FOOD_SIGNALS=[
+ ['Marine omega-3 (EPA/DHA)',/\b(salmon|sardines?|trout|mackerel|herring|anchov(?:y|ies))\b/i,'Oily fish recognized in the recipe. Amounts depend on species and preparation.','https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/'],
+ ['Plant omega-3 (ALA)',/\b(flax(?:seed)?|chia|walnuts?|canola oil)\b/i,'Recognized plant ALA sources; ALA is distinct from EPA and DHA.','https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/'],
+ ['Choline',/\b(eggs?|beef|chicken|turkey|salmon|sardines?|broccoli|cauliflower|soybeans?|edamame)\b/i,'Common food sources of choline. No quantitative coverage estimate yet.','https://ods.od.nih.gov/factsheets/Choline-HealthProfessional/'],
+ ['Iodine',/\b(cod|shrimp|tuna|eggs?|milk|yogurt|iodized salt|nori)\b/i,'Possible iodine sources; actual iodine varies considerably by product. No iodine amount is assumed.','https://ods.od.nih.gov/factsheets/Iodine-HealthProfessional/'],
+ ['Potential fermented foods',/\b(yogurt|kefir|sauerkraut|kimchi|miso|tempeh|fermented pickles)\b/i,'Ingredient matches only. Live cultures depend on processing, heating and the product label. Ordinary vinegar pickles are not counted.','']
+];
+function patternFoods(plan=null){
+ const ds=plan?.meals||meals,ls=plan?.lunchSelection||lunchSelection;
+ return [...ds.map(m=>({name:m.name,lines:[...m.ingredients,...mealSides(m).map(x=>x.side.name)]})),...ls.map(id=>({name:allLunches[id][0],lines:lunchGroceries[id]||[]})),...(plan?[]:additions.map(r=>({name:r.add,lines:[r.add,...r.shop]})))];
+}
+function foodSignalData(plan=null){
+ const foods=patternFoods(plan);
+ return FOOD_SIGNALS.map(([name,rx,description,source])=>({name,description,source,matches:foods.filter(f=>f.lines.some(l=>rx.test(l))).map(f=>f.name)}));
+}
+function foodPatternView(plan=null){
+ const signals=foodSignalData(plan);
+ return '<section class="panel food-pattern"><span class="eyebrow">BEYOND VITAMINS &amp; MINERALS</span><h3>Food variety &amp; additional nutrients</h3><p>Recognized ingredient sources, not nutrient totals. These indicators do not change the coverage score.</p>'+signals.map(x=>'<details><summary>'+esc(x.name)+' <small>'+x.matches.length+' planned food(s) recognized</small></summary><p>'+esc(x.description)+'</p>'+(x.matches.length?'<ul>'+x.matches.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p>No source recognized in the current plan. That does not mean intake is zero.</p>')+(x.source?'<a href="'+x.source+'" target="_blank" rel="noopener noreferrer">Nutrition reference (NIH)</a>':'')+'</details>').join('')+'</section>';
+}
+// Suggestions for meals outside the current plan: hypothetical servings, never silently added to coverage.
+const COMPLEMENT_IDEAS=[
+ ['Breakfast','Yogurt, blueberries and oats','170 g plain yogurt, 75 g blueberries and 30 g oats. Stir together or refrigerate overnight.',[[171284,170],[171711,75],[169705,30]],['yogurt','blueberries','oats']],
+ ['Breakfast','Eggs, spinach and whole-grain toast','One egg, 45 g spinach and two slices of whole-wheat toast. Cook the spinach and egg, then serve on toast.',[[171287,50],[168462,45],[172688,56]],['egg','spinach','whole-wheat bread']],
+ ['Breakfast','Oatmeal with ground flax and berries','40 g oats, 7 g ground flaxseed and 75 g blueberries. Cook oats with water and stir in the toppings.',[[169705,40],[169414,7],[171711,75]],['oats','flaxseed','blueberries']],
+ ['Breakfast','Avocado and egg toast','60 g avocado, one egg and two slices whole-wheat toast. Mash avocado and top with cooked egg.',[[171705,60],[171287,50],[172688,56]],['avocado','egg','whole-wheat bread']],
+ ['Snack','Orange and almonds','One small orange and 20 g almonds; use ground or finely chopped nuts as age appropriate.',[[169097,100],[170567,20]],['orange','almonds']],
+ ['Snack','Kiwi and pumpkin seeds','75 g kiwi and 10 g pumpkin seeds; grind seeds for children as appropriate.',[[168153,75],[170556,10]],['kiwi','pumpkin seeds']],
+ ['Snack','Plain yogurt and berries','170 g plain yogurt with 75 g blueberries.',[[171284,170],[171711,75]],['yogurt','blueberries']],
+ ['Snack','Hummus and cucumber pita','60 g hummus, 60 g cucumber and 60 g whole-wheat pita.',[[174289,60],[168409,60],[174916,60]],['hummus','cucumber','whole-wheat pita']]
+];
+function complementaryIdeas(data){
+ const axes=[...data.axes].sort((a,b)=>a.value-b.value).slice(0,5);
+ return COMPLEMENT_IDEAS.filter(x=>!tasteDislikes({name:x[1],ingredients:x[4]}).length).map(([kind,name,method,portions,ingredients])=>{
+  const values=estimateNutrients(portions),gains=axes.map(a=>({i:a.i,gain:Math.min(100-a.value,100*values[a.i]/(7*data.daily[a.i]))})).filter(x=>x.gain>.01).sort((a,b)=>b.gain-a.gain);
+  return {kind,name,method,ingredients,values,gains,score:gains.reduce((sum,x)=>sum+x.gain,0)};
+ }).sort((a,b)=>b.score-a.score);
+}
+function complementaryView(data){
+ const choices=complementaryIdeas(data),picks=['Breakfast','Snack'].flatMap(kind=>choices.filter(x=>x.kind===kind).slice(0,2));
+ return '<section class="panel complement-panel"><span class="eyebrow">ROUND OUT THE REST OF THE DAY</span><h3>Breakfast &amp; snack ideas</h3><p>Quick ideas selected to complement the lowest estimated nutrients in your planned dinners and lunches. Suggestions only — not part of your current plan or grocery checklist. Check allergies and adjust portions for age.</p>'+picks.map(x=>'<article><span class="nutri-kicker">'+x.kind+'</span><h4>'+esc(x.name)+'</h4><p>'+esc(x.method)+'</p>'+nutritionMealNote(x.values)+'</article>').join('')+(!picks.length?'<p>No ideas match current preferences.</p>':'')+'</section>';
+}
+let trendWindow=4;
+function setTrendWindow(n){n=Number(n);if(n!==4&&n!==12)return;trendWindow=n;const el=document.getElementById('nutrition-trend');if(el)el.innerHTML=nutritionTrend(n);}
+function nutritionTrendData(n,records=weekHistory,active=weekStart,basis=nutritionBasis()){
+ const start=dateKey(weekDate(active,-7*n));
+ // Only archived weeks within the calendar window; no invented weeks, no comparisons across reference bases.
+ const eligible=[...new Map(records.filter(r=>r.week>=start&&r.week<active&&r.nutritionBasis===basis&&!r.importedWithUnknowns&&Array.isArray(r.coverage)&&r.coverage.length===22&&r.coverage.every(v=>Number.isFinite(v)&&v>=0&&v<=100)).map(r=>[r.week,r])).values()].sort((a,b)=>a.week.localeCompare(b.week));
+ return {eligible,average:eligible.length?eligible.reduce((sum,r)=>sum+coverageScore(r.coverage),0)/eligible.length:null,axes:nutrientTargets.map((_,i)=>({i,average:eligible.length?eligible.reduce((sum,r)=>sum+r.coverage[i],0)/eligible.length:null}))};
+}
+function nutritionTrend(n=trendWindow){
+ const d=nutritionTrendData(n),low=d.axes.filter(a=>a.average!==null).sort((a,b)=>a.average-b.average).slice(0,3);
+ return '<p>'+d.eligible.length+' comparable archived week(s) in the last '+n+' weeks. Excludes the active week, changed reference targets, incomplete recipe estimates flagged in history and missing weeks.</p>'+(d.eligible.length?'<div class="trend-summary"><strong>'+esc(formatCoverage(d.average))+' / 100</strong><small>Average planned-food coverage</small></div>'+d.eligible.map(r=>'<div class="source-row"><div class="source-label"><span>'+esc(weekLabel(r.week))+'</span><strong>'+esc(formatCoverage(coverageScore(r.coverage)))+'</strong></div><div class="source-track"><span class="dinner" style="width:'+coverageScore(r.coverage)+'%"></span></div></div>').join('')+(d.eligible.length>=2?'<h4>Lowest average estimates</h4>'+low.map(x=>'<div class="nutri-insight-row"><span>'+esc(nutritionName(x.i))+'</span><strong>'+esc(formatCoverage(x.average))+'%</strong></div>').join(''):'<p>At least two comparable weeks are needed to describe a trend.</p>'):'<p>No comparable archived weeks yet. Start future weekly plans to build history.</p>')+'<p class="form-help">Past plans are not measured intake or medical assessments. Meal counts may differ across weeks.</p>';
+}
+function nutritionTrendView(){return '<section class="panel nutrition-trend-panel"><span class="eyebrow">THE BIGGER PICTURE</span><h3>Nutrition over time</h3><label class="nutri-select">Time window <select aria-label="Nutrition trend window" onchange="setTrendWindow(this.value)"><option value="4" '+(trendWindow===4?'selected':'')+'>Previous 4 weeks</option><option value="12" '+(trendWindow===12?'selected':'')+'>Previous 12 weeks</option></select></label><div id="nutrition-trend">'+nutritionTrend()+'</div></section>';}
 function nutritionDashboard(data){
  const strong=[...data.axes].filter(a=>a.amount>0).sort((a,b)=>b.value-a.value||b.rawPercent-a.rawPercent).slice(0,3),low=[...data.axes].sort((a,b)=>a.value-b.value).slice(0,3);
  const insight=(items)=>items.map(a=>'<div class="nutri-insight-row"><span>'+esc(a.name)+'</span><strong>'+esc(formatCoverage(a.value))+'%</strong></div>').join('');
@@ -924,7 +980,7 @@ function coachView() {
  const gaps=nutrientTargets.map(([name],i)=>({name,i,value:coverage[i]})).sort((a,b)=>a.value-b.value);
  const available=coachSuggestions(coverage,gaps).slice(0,3);
  const perMeal=data.rows.map(row=>`<details class="nutri-meal-details"><summary>${esc(row.name)} · ${row.kind==='dinner'?'Dinner':'Lunch'}</summary>${nutritionMealNote(row.values,row.partial)}<p>Estimated per serving, including selected sides and additions. ${row.partial?'Incomplete data; unestimated amounts are not proven zeros.':''}</p><ul>${row.values.map((value,i)=>'<li>'+esc(nutritionName(i))+' · '+(value>0?esc(nutriAmount(value))+' '+nutrientUnit(i):'No contribution estimated')+'</li>').join('')}</ul></details>`).join('');
- return `${nutritionDashboard(data)}
+ return `${nutritionDashboard(data)}${foodPatternView()}${complementaryView(data)}${nutritionTrendView()}
  <section class="panel nutri-method"><details><summary>Nutrition targets &amp; reference amounts</summary>${nutritionProfilePanel()}</details><details><summary>Estimates by meal</summary>${perMeal}</details><details><summary>How we calculate coverage &amp; limitations</summary><p>The index averages all 22 nutrient percentages, capping each at 100%. Estimated planned food is compared with seven days of household reference amounts. Dinner estimates assume equal portions; lunch estimates account for attendance. Breakfasts, snacks, other meals and unmatched nutrients are excluded. This is not a health grade, deficiency diagnosis, safety assessment, individual intake or evaluation of upper limits. Imported recipes can use publisher protein and fiber values or matched food estimates. Values are approximate, not measured consumption.</p>${unmatched.length?'<details><summary>'+unmatched.length+' unmatched dinner ingredient entries</summary><ul>'+unmatched.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ul></details>':''}</details><details><summary>Additional nutrient radar charts</summary>${nutrientRadar(coverage,0,8)}${nutrientRadar(coverage,8,17)}${nutrientRadar(coverage,17,22)}</details></section>
     <div class="section-head" id="nutrition-additions"><div><h3>Small additions, bigger variety</h3><p>Based on the lowest estimated coverage. Other meals and missing ingredient data may change these priorities.</p></div></div>
     ${available.length ? '' : '<p>No more suggestions with an estimated gain for this plan. You can restore dismissed ideas or undo an addition.</p>'}
@@ -1894,7 +1950,7 @@ function snapshotWeek() {
     groceryLines: [...meals.flatMap(m=>m.ingredients),...lunchSelection.flatMap(i=>lunchGroceries[i]),...additions.flatMap(rec=>additionShoppingLines(rec))],
     coverage: weeklyCoverage(weeklyNutrients(additions)),
     nutritionBasis:nutritionBasis(),
-    importedWithUnknowns: meals.some(meal => meal.imported)||lunchSelection.some(i=>i>=builtInLunchCount),
+    importedWithUnknowns: nutritionData().partial,
   };
 }
 
