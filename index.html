@@ -124,7 +124,12 @@ function setView(v){current=v;render();if(typeof window.scrollTo==='function')wi
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 // USDA FoodData Central SR Legacy IDs and nutrient amounts per 100 g.
 // Added USDA SR Legacy foods: https://fdc.nal.usda.gov/food-details/{id}/nutrients
+// USDA SR Legacy: https://fdc.nal.usda.gov/food-details/{id}/nutrients
 const foodNutrients = {
+  "171477": [31,0,15,1.04,29,256,0,0.1,6,0.27,0.3,0.07,0.114,13.7,0.6,4,0.34,1,27.6,228,0.049,0.017],
+  "172470": [22.2,5,49,1.74,168,558,0,0,0,9.1,0.3,0.15,0.192,13.1,0.441,87,0,2.51,4.1,335,0.422,1.66],
+  "173709": [19.4,0,17,1.63,23,179,0,1.2,17,0.33,0.2,0.03,0.084,10.1,0.319,4,2.55,0.69,70.6,139,0.05,0.019],
+  "174516": [29.5,0,14,0.97,28,297,0,0.2,3,0.06,0,0.043,0.19,11.8,0.83,9,1.76,1.52,30.7,253,0.06,0.005],
   "170016": [5.22,4.5,22,1.53,26,153,18,0,103,0.02,27.9,0.259,0.1,1.72,0.083,53,0,0.82,1.9,82,0.124,0.336],
   "170026": [2.05,2.1,12,0.81,23,425,19.7,0,0,0.01,2,0.081,0.032,1.061,0.298,15,0,0.3,0.4,57,0.11,0.153],
   "173414": [22.9,0,710,0.14,27,76,0,0.6,337,0.71,2.4,0.03,0.43,0.06,0.07,27,1.1,3.6,28.5,455,0.03,0.03],
@@ -560,6 +565,10 @@ function removeMealSide(index, id) {
 }
 
 const foodMacros = {
+  "171477": [165,3.57,0,74],
+  "172470": [598,51.4,22.3,17],
+  "173709": [86,0.96,0,247],
+  "174516": [136,1.97,0,114],
   "170016": [77,0.4,13.6,108],
   "170026": [77,0.09,17.5,6],
   "173414": [403,33.3,3.37,653],
@@ -1015,7 +1024,7 @@ function coachView() {
     <button class="link" onclick="removeRec('${rec.id}')">Undo</button></div>`).join('')}</div>` : ''}`;
 }
 
-function recipeView(){return `<section class="panel"><h3>Family favorites &amp; ratings</h3><button class="btn light" onclick="setView('tastes')">Manage family tastes</button></section>${importPanel()}${classicsView()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for your household</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
+function recipeView(){return `<section class="panel"><h3>Family favorites &amp; ratings</h3><button class="btn light" onclick="setView('tastes')">Manage family tastes</button></section>${importPanel()}${classicsView()}${quickLunchView()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for your household</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
 
 function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
 function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${familyCount()}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3><div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,familyCount()/7).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${(m.researchWeek||m.classic&&m.steps?.length) ? `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${m.imported?importedNutritionView(m):''}<p>Adapt batch size and cooking time to your household; check doneness.</p>` : m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
@@ -3095,13 +3104,13 @@ function draftWeek(week, previousMeals, previousLunches) {
 
   const [year, month, day] = week.split('-').map(Number);
   const weekNumber = Math.floor(Date.UTC(year, month - 1, day) / (7 * 24 * 60 * 60 * 1000));
-  const lunchStart = ((weekNumber * 2) % builtInLunchCount + builtInLunchCount) % builtInLunchCount;
-  let lunchSelection = Array.from({length: lunchSlots()}, (_, i) => (lunchStart + i) % builtInLunchCount);
-  if (lunchSelection.every(i => previousLunches.includes(i))) {
-    lunchSelection = lunchSelection.map(i => (i + 2) % builtInLunchCount);
+  const lunchStart = ((weekNumber * 2) % quickLunchIds.length + quickLunchIds.length) % quickLunchIds.length;
+  let lunchSelection = Array.from({length: lunchSlots()}, (_, i) => quickLunchIds[(lunchStart+i)%quickLunchIds.length]);
+  if (lunchSelection.length&&lunchSelection.every(i => previousLunches.includes(i))) {
+    lunchSelection = lunchSelection.map(i => quickLunchIds[(quickLunchIds.indexOf(i)+2)%quickLunchIds.length]);
   }
   const previousLunchNames=previousLunches.map(i=>allLunches[i]?.[0]).filter(Boolean);
-  const orderedLunches=[...lunchSelection,...Array.from({length:builtInLunchCount},(_,i)=>(lunchStart+i)%builtInLunchCount).filter(i=>!lunchSelection.includes(i))];
+  const orderedLunches=[...lunchSelection,...Array.from({length:quickLunchIds.length},(_,i)=>quickLunchIds[(lunchStart+i)%quickLunchIds.length]).filter(i=>!lunchSelection.includes(i))];
   lunchSelection=orderedLunches.sort((a,b)=>Number(tasteDislikes(tasteLunch(a)).length>0)-Number(tasteDislikes(tasteLunch(b)).length>0)||tasteWeight('lunch',tasteLunch(b),week,previousLunchNames)-tasteWeight('lunch',tasteLunch(a),week,previousLunchNames)).slice(0,lunchSlots());
 
   const previousNames=previousMeals.map(meal=>meal.name);
@@ -4202,6 +4211,31 @@ function chooseClassicRecipe(i,index){
  if(!confirm('Replace '+old.name+' with '+recipe.name+'? Existing sides and additions stay with the dinner.'+(dislikes.length?' Contains taste preference matches: '+dislikes.join(', ')+'.':'')))return;
  smartSwapSession={index:j,original:old,choices:[{recipe}]};applySmartSwap(0);
 }
+let quickLunchSearch='',quickLunchGroup='all';
+function quickLunchRows(){
+ const q=quickLunchSearch.trim().toLowerCase(),list=americanQuickLunches.filter(r=>(quickLunchGroup==='all'||r.group===quickLunchGroup)&&(!q||[r.name,r.method,...r.groceries].join(' ').toLowerCase().includes(q)));
+ return '<p class="form-help">'+list.length+' matching quick lunches</p>'+list.map(r=>'<button class="classic-row" onclick="openQuickLunch('+r.id+')"><span><strong>'+esc(r.name)+'</strong><small>'+esc(r.time)+' · '+esc(r.group)+'</small></span><span aria-hidden="true">›</span></button>').join('')+(!list.length?'<p>No matching lunches.</p>':'');
+}
+function filterQuickLunches(v,kind){if(kind==='search')quickLunchSearch=String(v||'').slice(0,100);else quickLunchGroup=v;const e=document.getElementById('quick-lunch-results');if(e)e.innerHTML=quickLunchRows();}
+function quickLunchView(){
+ return '<section class="panel classics-panel"><span class="eyebrow">LUNCH IN MINUTES</span><h3>Everyday American lunches</h3><p>'+americanQuickLunches.length+' quick lunches for real life. Cooked proteins and hard-boiled eggs are assumed prepared ahead; leftover-friendly recipes can use purchased prepared ingredients.</p><label class="nutri-select">Search quick lunches <input type="search" value="'+esc(quickLunchSearch)+'" placeholder="Tuna, turkey, grilled cheese…" oninput="filterQuickLunches(this.value,&quot;search&quot;)"></label><label class="nutri-select">Lunch collection <select onchange="filterQuickLunches(this.value,&quot;group&quot;)">'+['all',...new Set(americanQuickLunches.map(r=>r.group))].map(g=>'<option value="'+esc(g)+'" '+(g===quickLunchGroup?'selected':'')+'>'+esc(g==='all'?'All quick lunches':g)+'</option>').join('')+'</select></label><div id="quick-lunch-results">'+quickLunchRows()+'</div></section>';
+}
+function openQuickLunch(id){
+ const r=americanQuickLunches.find(x=>x.id===id);if(!r)return;
+ const m=document.getElementById('modal'),active=Boolean(localStorage.getItem(STORAGE_KEY))&&lunchSelection.length;
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><span class="eyebrow">'+esc(r.group)+'</span><h3>'+esc(r.name)+'</h3><p>'+esc(r.time)+' · serves '+lunchCount()+'</p>'+nutritionMealNote(estimateNutrients(r.portions))+'<h4>Ingredients</h4><ul>'+householdLines(r.groceries,lunchCount()/4).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h4>Method</h4><p>'+esc(r.method)+'</p><p class="note">Estimated nutrition uses measured ingredients; optional seasonings and product differences are not included. Cooked quantities are edible portions. Refrigerate leftovers promptly and use within 3–4 days or freeze. For children, choose age-appropriate portions; <a href="https://www.fda.gov/food/consumers/advice-about-eating-fish" target="_blank" rel="noopener noreferrer">FDA fish advice</a>.</p>'+(active?'<label class="nutri-select">Replace a planned lunch <select id="quick-lunch-slot">'+lunchSelection.map((x,i)=>'<option value="'+i+'">'+esc(allLunches[x][0])+'</option>').join('')+'</select></label><button class="btn" onclick="chooseQuickLunch('+id+',document.getElementById(&quot;quick-lunch-slot&quot;).value)">Use this lunch</button>':'<p>Start a plan with lunches to make a replacement.</p>')+'</div></div>';m.classList.remove('hide');
+}
+function chooseQuickLunch(id,index){
+ const r=americanQuickLunches.find(x=>x.id===id),i=Number(index);
+ if(!r||!Number.isInteger(i)||i<0||i>=lunchSelection.length||!localStorage.getItem(STORAGE_KEY))return;
+ if(lunchSelection.includes(id)){showToast('This lunch is already planned.');return;}
+ const dislike=tasteDislikes({name:r.name,ingredients:r.groceries});
+ if(!confirm('Replace '+allLunches[lunchSelection[i]][0]+' with '+r.name+'? Existing healthy additions stay with this lunch.'+(dislike.length?' Contains taste preference matches: '+dislike.join(', ')+'.':'')))return;
+ const before=new Map(shoppingItems().map(row=>[row.key,row]));
+ lunchSelection[i]=id;delete lunchDone[i];
+ for(const row of shoppingItems()){const previous=before.get(row.key);if(!previous||previous.label!==row.label){checked[row.key]=false;removedGroceries=removedGroceries.filter(k=>k!==row.key);}}
+ persistState();closeModal();render();showToast('Lunch replaced. Groceries and nutrition updated.');
+}
 function catalogView() {
   return `<div class="section-head"><div><h3>Built-in recipe library</h3></div></div>
     <div class="panel"><details><summary>${dinnerCatalog.length} dinners · serves 7</summary>
@@ -4209,7 +4243,7 @@ function catalogView() {
         <ul>${recipe.ingredients.map(line => `<li>${esc(line)}</li>`).join('')}</ul>
         <ol>${recipe.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>
       </details>`).join('')}</details>
-    <details><summary>${allLunches.length} quick lunches · serves 3–4</summary>
+    <details><summary>${quickLunchIds.length+researchLunches.length} quick lunches · serves 3–4</summary>
       ${allLunches.map(([name, method, time], i) => `<details><summary>${esc(name)} · ${esc(time)}</summary>
         <p>${esc(method)}</p><ul>${lunchGroceries[i].map(line => `<li>${esc(line)}</li>`).join('')}</ul>
       </details>`).join('')}</details></div>`;
@@ -4550,6 +4584,824 @@ function saveHousehold(event){event.preventDefault();const firstSetup=!household
 
 // Research menu data is isolated from the sale-price feeds and from active household plans.
 const builtInLunchCount=allLunches.length;
+const americanQuickLunches=[
+ {
+  "id": -1001,
+  "name": "Turkey & cheddar sandwich",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Layer sliced cooked turkey, cheddar and tomato on whole-wheat bread. Serve with cucumber slices.",
+  "portions": [
+   [
+    174516,
+    85
+   ],
+   [
+    173414,
+    25
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    170457,
+    60
+   ],
+   [
+    168409,
+    80
+   ]
+  ],
+  "groceries": [
+   "340 g cooked turkey breast",
+   "100 g cheddar cheese",
+   "224 g whole-wheat bread",
+   "240 g tomatoes",
+   "320 g cucumber"
+  ]
+ },
+ {
+  "id": -1002,
+  "name": "Classic tuna salad sandwich",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Mix drained canned light tuna with Greek yogurt, chopped cucumber and pepper; spread on bread. Use age-appropriate fish portions.",
+  "portions": [
+   [
+    173709,
+    75
+   ],
+   [
+    170903,
+    35
+   ],
+   [
+    168409,
+    50
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    170393,
+    70
+   ]
+  ],
+  "groceries": [
+   "300 g drained canned light tuna",
+   "140 g plain Greek yogurt",
+   "200 g cucumber",
+   "224 g whole-wheat bread",
+   "280 g carrots"
+  ]
+ },
+ {
+  "id": -1003,
+  "name": "Egg salad sandwich",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Mash prepared hard-boiled eggs with Greek yogurt and optional mustard. Sandwich with greens and tomato.",
+  "portions": [
+   [
+    173424,
+    100
+   ],
+   [
+    170903,
+    30
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    169249,
+    25
+   ],
+   [
+    170457,
+    60
+   ]
+  ],
+  "groceries": [
+   "400 g hard-boiled eggs (without shells)",
+   "120 g plain Greek yogurt",
+   "224 g whole-wheat bread",
+   "100 g leafy greens",
+   "240 g tomatoes"
+  ]
+ },
+ {
+  "id": -1004,
+  "name": "Chicken salad sandwich",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Chop cooked chicken, mix with yogurt and diced carrot, and layer on bread.",
+  "portions": [
+   [
+    171477,
+    85
+   ],
+   [
+    170903,
+    35
+   ],
+   [
+    170393,
+    60
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    169249,
+    25
+   ]
+  ],
+  "groceries": [
+   "340 g cooked chicken breast",
+   "140 g plain Greek yogurt",
+   "240 g carrots",
+   "224 g whole-wheat bread",
+   "100 g leafy greens"
+  ]
+ },
+ {
+  "id": -1005,
+  "name": "Turkey & avocado sandwich",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Mash avocado and layer with sliced cooked turkey and tomato on toast.",
+  "portions": [
+   [
+    174516,
+    85
+   ],
+   [
+    171705,
+    55
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    170457,
+    65
+   ]
+  ],
+  "groceries": [
+   "340 g cooked turkey breast",
+   "220 g avocado flesh",
+   "224 g whole-wheat bread",
+   "260 g tomatoes"
+  ]
+ },
+ {
+  "id": -1006,
+  "name": "Peanut butter & banana sandwich",
+  "group": "Sandwiches",
+  "time": "4 min",
+  "method": "Spread peanut butter thinly on bread, add sliced banana and serve with milk. Adjust texture for younger children and check allergies.",
+  "portions": [
+   [
+    172470,
+    24
+   ],
+   [
+    173944,
+    100
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    171267,
+    200
+   ]
+  ],
+  "groceries": [
+   "96 g peanut butter",
+   "400 g bananas",
+   "224 g whole-wheat bread",
+   "800 g 2% milk"
+  ]
+ },
+ {
+  "id": -1007,
+  "name": "Peanut butter & blueberry toast",
+  "group": "Sandwiches",
+  "time": "5 min",
+  "method": "Toast bread, spread thinly with peanut butter and top with lightly mashed blueberries; serve with yogurt.",
+  "portions": [
+   [
+    172470,
+    24
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    171711,
+    75
+   ],
+   [
+    170903,
+    100
+   ]
+  ],
+  "groceries": [
+   "96 g peanut butter",
+   "224 g whole-wheat bread",
+   "300 g blueberries",
+   "400 g plain Greek yogurt"
+  ]
+ },
+ {
+  "id": -1008,
+  "name": "Grilled cheese & tomato soup",
+  "group": "Hot lunches",
+  "time": "12 min",
+  "method": "Toast cheddar sandwiches in a lightly oiled skillet. Heat crushed tomatoes with a splash of water, season, then stir in milk off heat.",
+  "portions": [
+   [
+    173414,
+    40
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    171413,
+    5
+   ],
+   [
+    170501,
+    180
+   ],
+   [
+    171267,
+    70
+   ]
+  ],
+  "groceries": [
+   "160 g cheddar cheese",
+   "224 g whole-wheat bread",
+   "20 g olive oil",
+   "720 g crushed tomatoes",
+   "280 g 2% milk"
+  ]
+ },
+ {
+  "id": -1009,
+  "name": "Tuna melt",
+  "group": "Hot lunches",
+  "time": "8 min",
+  "method": "Mix canned light tuna with yogurt, top toast with tuna and cheddar, and broil until melted. Serve with cucumber.",
+  "portions": [
+   [
+    173709,
+    75
+   ],
+   [
+    170903,
+    25
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    173414,
+    25
+   ],
+   [
+    168409,
+    80
+   ]
+  ],
+  "groceries": [
+   "300 g drained canned light tuna",
+   "100 g plain Greek yogurt",
+   "224 g whole-wheat bread",
+   "100 g cheddar cheese",
+   "320 g cucumber"
+  ]
+ },
+ {
+  "id": -1010,
+  "name": "Turkey melt",
+  "group": "Hot lunches",
+  "time": "8 min",
+  "method": "Toast cooked turkey, cheddar and tomato between slices of bread in a lightly oiled skillet.",
+  "portions": [
+   [
+    174516,
+    85
+   ],
+   [
+    173414,
+    30
+   ],
+   [
+    170457,
+    60
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    171413,
+    5
+   ]
+  ],
+  "groceries": [
+   "340 g cooked turkey breast",
+   "120 g cheddar cheese",
+   "240 g tomatoes",
+   "224 g whole-wheat bread",
+   "20 g olive oil"
+  ]
+ },
+ {
+  "id": -1011,
+  "name": "Chicken & cheese quesadilla",
+  "group": "Hot lunches",
+  "time": "8 min",
+  "method": "Fill corn tortillas with cooked chicken and cheddar; toast in a dry skillet and serve with sliced avocado.",
+  "portions": [
+   [
+    171477,
+    80
+   ],
+   [
+    173414,
+    30
+   ],
+   [
+    175036,
+    72
+   ],
+   [
+    171705,
+    50
+   ]
+  ],
+  "groceries": [
+   "320 g cooked chicken breast",
+   "120 g cheddar cheese",
+   "288 g corn tortillas",
+   "200 g avocado flesh"
+  ]
+ },
+ {
+  "id": -1012,
+  "name": "Bean & cheese quesadilla",
+  "group": "Hot lunches",
+  "time": "8 min",
+  "method": "Mash drained white beans, spread over tortillas, top with cheddar and toast until hot. Serve with tomato.",
+  "portions": [
+   [
+    175204,
+    100
+   ],
+   [
+    173414,
+    30
+   ],
+   [
+    175036,
+    72
+   ],
+   [
+    170457,
+    70
+   ]
+  ],
+  "groceries": [
+   "400 g drained white beans",
+   "120 g cheddar cheese",
+   "288 g corn tortillas",
+   "280 g tomatoes"
+  ]
+ },
+ {
+  "id": -1013,
+  "name": "Turkey & hummus pita",
+  "group": "Wraps & pitas",
+  "time": "5 min",
+  "method": "Spread hummus inside pita and fill with cooked turkey, cucumber and spinach.",
+  "portions": [
+   [
+    174516,
+    75
+   ],
+   [
+    174289,
+    40
+   ],
+   [
+    174916,
+    60
+   ],
+   [
+    168409,
+    60
+   ],
+   [
+    168462,
+    25
+   ]
+  ],
+  "groceries": [
+   "300 g cooked turkey breast",
+   "160 g hummus",
+   "240 g whole-wheat pita",
+   "240 g cucumber",
+   "100 g spinach"
+  ]
+ },
+ {
+  "id": -1014,
+  "name": "Chicken ranch-style pita",
+  "group": "Wraps & pitas",
+  "time": "7 min",
+  "method": "Mix yogurt with chopped cooked chicken and cucumber; season with dill or ranch seasoning to taste and fill pita with greens.",
+  "portions": [
+   [
+    171477,
+    85
+   ],
+   [
+    170903,
+    40
+   ],
+   [
+    174916,
+    60
+   ],
+   [
+    168409,
+    60
+   ],
+   [
+    169249,
+    30
+   ]
+  ],
+  "groceries": [
+   "340 g cooked chicken breast",
+   "160 g plain Greek yogurt",
+   "240 g whole-wheat pita",
+   "240 g cucumber",
+   "120 g leafy greens"
+  ]
+ },
+ {
+  "id": -1015,
+  "name": "Tuna & avocado pita",
+  "group": "Wraps & pitas",
+  "time": "5 min",
+  "method": "Mash avocado with drained canned light tuna, add cucumber and tuck into pita.",
+  "portions": [
+   [
+    173709,
+    75
+   ],
+   [
+    171705,
+    55
+   ],
+   [
+    174916,
+    60
+   ],
+   [
+    168409,
+    50
+   ]
+  ],
+  "groceries": [
+   "300 g drained canned light tuna",
+   "220 g avocado flesh",
+   "240 g whole-wheat pita",
+   "200 g cucumber"
+  ]
+ },
+ {
+  "id": -1016,
+  "name": "Chicken taco lunch",
+  "group": "Wraps & pitas",
+  "time": "8 min",
+  "method": "Warm cooked chicken and tortillas, then fill with cabbage, cheddar and yogurt.",
+  "portions": [
+   [
+    171477,
+    85
+   ],
+   [
+    175036,
+    72
+   ],
+   [
+    169977,
+    50
+   ],
+   [
+    173414,
+    20
+   ],
+   [
+    170903,
+    25
+   ]
+  ],
+  "groceries": [
+   "340 g cooked chicken breast",
+   "288 g corn tortillas",
+   "200 g red cabbage",
+   "80 g cheddar cheese",
+   "100 g plain Greek yogurt"
+  ]
+ },
+ {
+  "id": -1017,
+  "name": "Turkey & cheese snack plate",
+  "group": "No-cook plates",
+  "time": "5 min",
+  "method": "Serve cooked turkey slices with cheddar, toast triangles, cucumber and orange wedges.",
+  "portions": [
+   [
+    174516,
+    75
+   ],
+   [
+    173414,
+    30
+   ],
+   [
+    172688,
+    40
+   ],
+   [
+    168409,
+    80
+   ],
+   [
+    169097,
+    100
+   ]
+  ],
+  "groceries": [
+   "300 g cooked turkey breast",
+   "120 g cheddar cheese",
+   "160 g whole-wheat bread",
+   "320 g cucumber",
+   "400 g oranges"
+  ]
+ },
+ {
+  "id": -1018,
+  "name": "Hard-boiled eggs & cheese plate",
+  "group": "No-cook plates",
+  "time": "5 min",
+  "method": "Serve prepared hard-boiled eggs, cheese, toast, carrot sticks and orange wedges; cut foods appropriately for children.",
+  "portions": [
+   [
+    173424,
+    100
+   ],
+   [
+    173414,
+    25
+   ],
+   [
+    172688,
+    40
+   ],
+   [
+    170393,
+    70
+   ],
+   [
+    169097,
+    100
+   ]
+  ],
+  "groceries": [
+   "400 g hard-boiled eggs (without shells)",
+   "100 g cheddar cheese",
+   "160 g whole-wheat bread",
+   "280 g carrots",
+   "400 g oranges"
+  ]
+ },
+ {
+  "id": -1019,
+  "name": "Hummus, toast & veggie plate",
+  "group": "No-cook plates",
+  "time": "5 min",
+  "method": "Serve hummus with toast, cucumber, carrots and cheddar.",
+  "portions": [
+   [
+    174289,
+    70
+   ],
+   [
+    172688,
+    56
+   ],
+   [
+    168409,
+    80
+   ],
+   [
+    170393,
+    70
+   ],
+   [
+    173414,
+    20
+   ]
+  ],
+  "groceries": [
+   "280 g hummus",
+   "224 g whole-wheat bread",
+   "320 g cucumber",
+   "280 g carrots",
+   "80 g cheddar cheese"
+  ]
+ },
+ {
+  "id": -1020,
+  "name": "Peanut butter banana yogurt bowl",
+  "group": "No-cook plates",
+  "time": "5 min",
+  "method": "Stir peanut butter into yogurt, add sliced banana and oats. Check allergies.",
+  "portions": [
+   [
+    172470,
+    20
+   ],
+   [
+    170903,
+    170
+   ],
+   [
+    173944,
+    100
+   ],
+   [
+    169705,
+    25
+   ]
+  ],
+  "groceries": [
+   "80 g peanut butter",
+   "680 g plain Greek yogurt",
+   "400 g bananas",
+   "100 g rolled oats"
+  ]
+ },
+ {
+  "id": -1021,
+  "name": "Chicken & rice reheat bowl",
+  "group": "Leftover-friendly",
+  "time": "6 min",
+  "method": "Reheat refrigerated cooked chicken and rice to 165°F, stir in spinach and top with yogurt. Use safe leftovers or buy prepared ingredients.",
+  "portions": [
+   [
+    171477,
+    85
+   ],
+   [
+    169704,
+    130
+   ],
+   [
+    168462,
+    40
+   ],
+   [
+    170903,
+    30
+   ]
+  ],
+  "groceries": [
+   "340 g cooked chicken breast",
+   "520 g cooked brown rice",
+   "160 g spinach",
+   "120 g plain Greek yogurt"
+  ]
+ },
+ {
+  "id": -1022,
+  "name": "Turkey & rice lunch bowl",
+  "group": "Leftover-friendly",
+  "time": "6 min",
+  "method": "Reheat cooked turkey and rice to 165°F; add cucumber and a dollop of hummus. Use safe leftovers or purchase prepared ingredients.",
+  "portions": [
+   [
+    174516,
+    85
+   ],
+   [
+    169704,
+    130
+   ],
+   [
+    168409,
+    60
+   ],
+   [
+    174289,
+    35
+   ]
+  ],
+  "groceries": [
+   "340 g cooked turkey breast",
+   "520 g cooked brown rice",
+   "240 g cucumber",
+   "140 g hummus"
+  ]
+ },
+ {
+  "id": -1023,
+  "name": "Loaded sweet potato & beans",
+  "group": "Leftover-friendly",
+  "time": "8 min",
+  "method": "Microwave a small sweet potato until tender or reheat a cooked one; top with heated beans, cheddar and yogurt.",
+  "portions": [
+   [
+    168483,
+    180
+   ],
+   [
+    175204,
+    100
+   ],
+   [
+    173414,
+    25
+   ],
+   [
+    170903,
+    25
+   ]
+  ],
+  "groceries": [
+   "720 g sweet potatoes",
+   "400 g drained white beans",
+   "100 g cheddar cheese",
+   "100 g plain Greek yogurt"
+  ]
+ },
+ {
+  "id": -1024,
+  "name": "Chicken & chickpea lunch salad",
+  "group": "No-cook plates",
+  "time": "6 min",
+  "method": "Toss chopped cooked chicken, drained chickpeas, cucumber, tomato and olive oil. Season to taste.",
+  "portions": [
+   [
+    171477,
+    75
+   ],
+   [
+    173800,
+    90
+   ],
+   [
+    168409,
+    70
+   ],
+   [
+    170457,
+    70
+   ],
+   [
+    171413,
+    7
+   ]
+  ],
+  "groceries": [
+   "300 g cooked chicken breast",
+   "360 g drained chickpeas",
+   "280 g cucumber",
+   "280 g tomatoes",
+   "28 g olive oil"
+  ]
+ }
+];
+const quickLunchIds=Object.freeze([...Array.from({length:builtInLunchCount},(_,i)=>i),...americanQuickLunches.map(r=>r.id)]);
+for(const r of americanQuickLunches){allLunches[r.id]=[r.name,r.method,r.time,''];lunchPortions[r.id]=r.portions;lunchGroceries[r.id]=r.groceries;}
 const researchLunchKey='familyFuel.researchLunches.v1';
 let researchLunches=[],researchPlan=null;
 function validResearchRecipe(m, dinner){
