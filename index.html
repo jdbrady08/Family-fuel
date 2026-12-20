@@ -42,6 +42,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 @media(max-width:365px){.nutri-ring{width:96px;height:96px}.nutri-ring>div{width:79px;height:79px}.nutri-ring strong{font-size:24px}.nutri-hero-main h3{font-size:17px}.nutri-insights{grid-template-columns:1fr}}
 .nutri-teamwork summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:650;color:var(--green)}.nutri-teamwork article h4{font-size:17px}.nutri-teamwork a{color:var(--green);text-underline-offset:2px}.nutri-insights .link{min-height:44px;text-align:left;font-size:13px}#nutrition-additions{scroll-margin-top:12px}
 .food-pattern,.complement-panel,.nutrition-trend-panel{margin:16px 0}.food-pattern>p,.complement-panel>p,.nutrition-trend-panel>p{color:var(--muted);font-size:14px}.food-pattern details{border-top:1px solid var(--line);padding:8px 0}.food-pattern summary{min-height:44px;padding:6px 0;cursor:pointer;font-weight:650}.food-pattern summary small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-left:18px}.food-pattern a{color:var(--green)}.complement-panel article{border-top:1px solid var(--line);padding:12px 0}.complement-panel article h4{font:700 19px Georgia;margin:5px 0}.complement-panel article p{font-size:14px;margin:5px 0}.trend-summary{display:grid;gap:5px;background:var(--sage);padding:14px;border-radius:12px}.trend-summary strong{font:700 25px Georgia}.trend-summary small{color:var(--muted)}
+.classics-panel{margin:16px 0}.classics-panel input[type=search]{min-height:44px;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;font-size:16px;background:white}.classic-row{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);padding:13px 0;min-height:56px}.classic-row strong,.classic-row small{display:block}.classic-row small{color:var(--muted);font-size:12px;margin-top:4px}.classic-row>span:last-child{font-size:23px;color:var(--green)}.classic-row:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -117,7 +118,12 @@ function showToast(s){let t=document.getElementById('toast');t.textContent=s;t.c
 function setView(v){current=v;render();if(typeof window.scrollTo==='function')window.scrollTo(0,0)}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 // USDA FoodData Central SR Legacy IDs and nutrient amounts per 100 g.
+// Added USDA SR Legacy foods: https://fdc.nal.usda.gov/food-details/{id}/nutrients
 const foodNutrients = {
+  "170016": [5.22,4.5,22,1.53,26,153,18,0,103,0.02,27.9,0.259,0.1,1.72,0.083,53,0,0.82,1.9,82,0.124,0.336],
+  "170026": [2.05,2.1,12,0.81,23,425,19.7,0,0,0.01,2,0.081,0.032,1.061,0.298,15,0,0.3,0.4,57,0.11,0.153],
+  "173414": [22.9,0,710,0.14,27,76,0,0.6,337,0.71,2.4,0.03,0.43,0.06,0.07,27,1.1,3.6,28.5,455,0.03,0.03],
+  "174030": [20,0,12,2.24,20,321,0,0.1,4,0.17,0.8,0.042,0.151,5.07,0.369,6,2.21,4.79,16.6,184,0.072,0.01],
   "168153": [1.14, 3.0, 34.0, 0.31, 17.0, 312.0, 92.7, 0.0, 4.0, 1.46, 40.3, 0.027, 0.025, 0.341, 0.063, 25.0, 0.0, 0.14, 0.2, 34.0, 0.13, 0.098],
   "168155": [0.7, 2.8, 33.0, 0.6, 6.0, 102.0, 29.1, 0.0, 2.0, 0.22, 0.6, 0.03, 0.02, 0.2, 0.043, 8.0, 0.0, 0.11, 0.4, 18.0, 0.065, 0.008],
   "168409": [0.65, 0.5, 16.0, 0.28, 13.0, 147.0, 2.8, 0.0, 5.0, 0.03, 16.4, 0.027, 0.033, 0.098, 0.04, 7.0, 0.0, 0.2, 0.3, 24.0, 0.041, 0.079],
@@ -297,6 +303,7 @@ const importFoodCups = {"168153": 180.0, "168409": 104.0, "168411": 155.0, "1684
 const importFoodAvailability = {"169986": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171267": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172420": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170501": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169094": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172421": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169097": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169738": [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "174217": [0, 1, 2, 3, 4, 5, 6, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168462": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168463": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170000": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172688": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169230": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171284": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171413": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "173718": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170903": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171287": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170393": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172442": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169249": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168483": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169251": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175139": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170287": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172850": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171705": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168249": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "173627": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169276": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170556": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175036": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171711": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170688": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175167": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170562": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171579": [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 17, 19, 20, 21], "174916": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "171077": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169414": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170567": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "172232": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170187": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175179": [0, 2, 3, 4, 5, 17, 19, 20, 21], "174289": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168660": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168409": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168153": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168411": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168155": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170457": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170845": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170848": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175202": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "175204": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "168421": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169703": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "173800": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169705": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21], "169704": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169967": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "173424": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "173944": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "169977": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], "170108": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]};
 
 
+for(const id of [174030,170026,173414,170016])importFoodAvailability[id]=Array.from({length:22},(_,i)=>i);
 importFoodCups[172336] = 218.0;
 importFoodAvailability[172336] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 importFoodAvailability[170499] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
@@ -305,7 +312,7 @@ importFoodAvailability[170499] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 
 const importedFoodMatches = [
   [/\bpork tenderloins?\b/i,168249,450], [/\bchicken breasts?\b/i,171077,174],
   [/\bchicken thighs?\b/i,173627,125], [/\bground turkey\b/i,172850,null],
-  [/\bground beef\b/i,null,null], [/\bbeef chuck\b/i,168660,null],
+  [/\b90% lean ground beef\b/i,174030,null], [/\bground beef\b/i,null,null], [/\bbeef chuck\b/i,168660,null],
   [/\bcooked (?:brown )?rice\b/i,169704,null], [/\bbrown rice\b/i,169703,null],
   [/\bdry lentils\b|\blentils,? (?:dry|uncooked)\b/i,172420,null],
   [/\bcooked lentils\b|\blentils,? cooked\b/i,172421,null],
@@ -329,7 +336,7 @@ const importedFoodMatches = [
   [/\bred onions?\b/i,170000,150], [/\bonions?\b/i,170000,110],
   [/\bcarrots?\b/i,170393,61], [/\bcucumbers?\b/i,168409,201],
   [/\bavocados?\b/i,171705,150], [/\bmushrooms?\b/i,169251,18],
-  [/\bred cabbage\b/i,169977,840], [/\bsweet potatoes?\b/i,168483,130],
+  [/\bred cabbage\b/i,169977,840], [/\bsweet potatoes?\b/i,168483,130], [/\b(?:russet |white |gold )?potatoes?\b/i,170026,213], [/\bcheddar\b/i,173414,null], [/\b(?:frozen )?green peas\b/i,170016,null],
   [/\beggs?\b/i,171287,50], [/\bblueberries\b/i,171711,null],
   [/\bkiwis?\b/i,168153,75], [/\bbananas?\b/i,173944,100],
   [/\boranges?\b/i,169097,100], [/\bradishes\b/i,169276,5],
@@ -548,6 +555,10 @@ function removeMealSide(index, id) {
 }
 
 const foodMacros = {
+  "170016": [77,0.4,13.6,108],
+  "170026": [77,0.09,17.5,6],
+  "173414": [403,33.3,3.37,653],
+  "174030": [176,10,0,66],
   "168153": [61.0, 0.52, 14.66, 3.0],
   "168155": [30.0, 0.2, 10.54, 2.0],
   "168249": [109.0, 2.17, 0.0, 53.0],
@@ -863,7 +874,7 @@ function nutritionData(plan=null){
  const rows=[];
  dinners.forEach((m,i)=>{
   const values=dinnerNutrients(m,draft?-1:i,selected),extra=draft?nutrientTargets.map(()=>0):additionNutrients('d:'+i,selected);
-  rows.push({kind:'dinner',index:i,name:m.name,day:m.day,values,weighted:values,extra,partial:Boolean(m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))),diversity:recipeDiversity(m)});
+  rows.push({kind:'dinner',index:i,name:m.name,day:m.day,values,weighted:values,extra,partial:Boolean(m.nutritionPartial||m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))),diversity:recipeDiversity(m)});
  });
  lunches.forEach((id,i)=>{
   const values=draft?estimateNutrients(lunchPortions[id]):lunchNutrients(i,selected),extra=draft?nutrientTargets.map(()=>0):additionNutrients('l:'+i,selected);
@@ -883,7 +894,7 @@ function nutritionMealNote(values,partial=false){
  const daily=referenceProfile().daily,roles=values.map((v,i)=>({i,value:100*v/daily[i]})).filter(x=>Number.isFinite(x.value)&&x.value>=10).sort((a,b)=>b.value-a.value).slice(0,2);
  return roles.length?'<div class="nutri-meal-note"><span class="nutri-kicker">ESTIMATED PER SERVING</span><div>'+roles.map(x=>'<span class="nutri-role">'+esc(nutritionName(x.i))+' · '+Math.round(x.value)+'%</span>').join('')+'</div><small>Of the average daily reference'+(partial?' · partial estimate':'')+'</small></div>':(partial?'<small class="nutri-limited">Limited nutrient estimates for this recipe.</small>':'');
 }
-function nutritionDinnerNote(m,index=-1,selected=[]){return nutritionMealNote(dinnerNutrients(m,index,selected),Boolean(m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))));}
+function nutritionDinnerNote(m,index=-1,selected=[]){return nutritionMealNote(dinnerNutrients(m,index,selected),Boolean(m.nutritionPartial||m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))));}
 function nutritionTeamwork(data){
  const calcium=data.axes[2].contributions[0],vitaminD=data.axes[7].contributions[0];
  const daily=data.daily;
@@ -999,11 +1010,11 @@ function coachView() {
     <button class="link" onclick="removeRec('${rec.id}')">Undo</button></div>`).join('')}</div>` : ''}`;
 }
 
-function recipeView(){return `<section class="panel"><h3>Family favorites &amp; ratings</h3><button class="btn light" onclick="setView('tastes')">Manage family tastes</button></section>${importPanel()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for your household</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
+function recipeView(){return `<section class="panel"><h3>Family favorites &amp; ratings</h3><button class="btn light" onclick="setView('tastes')">Manage family tastes</button></section>${importPanel()}${classicsView()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for your household</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
 
 function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
-function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${familyCount()}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3><div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,familyCount()/7).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${m.researchWeek ? `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${importedNutritionView(m)}<p>Adapt batch size and cooking time to your household; check doneness.</p>` : m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
-${nutritionDinnerNote(m,i,additions)}${pairedAdditionsView('d:'+i)}
+function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${familyCount()}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3><div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,familyCount()/7).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>${(m.researchWeek||m.classic&&m.steps?.length) ? `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${importedNutritionView(m)}<p>Adapt batch size and cooking time to your household; check doneness.</p>` : m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
+${m.nutritionNote?'<p class="note">'+esc(m.nutritionNote)+'</p>':''}${nutritionDinnerNote(m,i,additions)}${pairedAdditionsView('d:'+i)}
 ${additions.some(rec => additionTarget(rec) === 'd:'+i) ? `<details><summary>Meal nutrition with additions</summary><ul>${nutrientTargets.map(([name,target],axis) => `<li>${name} · ${Math.round(dinnerNutrients(m,i)[axis]/target*100)}% daily reference</li>`).join('')}</ul></details>` : ''}
 <button class="btn light" onclick="openSideSelector(${i})">Add side</button> <button class="btn" onclick="markEaten(${i})">${eaten[i]?'✓ Confirmed eaten':'Mark as eaten'}</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function closeModal(){const m=document.getElementById('modal');m.classList.add('hide')}
@@ -1068,8 +1079,1895 @@ for (const lunch of extraLunches) {
 }
 
 const publishedDec9 = [{"name":"Michoacán-style carnitas","cuisine":"MEXICAN","time":"3–4 hr","desc":"Citrus pork, black beans, avocado and cabbage slaw","ingredients":["6 lb bone-in pork shoulder","2 oranges","2 limes","1 onion","6 garlic cloves","21 corn tortillas","2 cans black beans","1/2 cabbage","3 avocados","cilantro","oregano","cumin"],"steps":["Rub pork with garlic, salt, oregano and cumin. Add citrus and onion; cover and roast at 300°F until shreddable.","Remove bone and excess fat; broil shredded pork until crisp. Reserve 1 lb cooked pork for lunch.","Serve with beans, tortillas, avocado and lime cabbage slaw."],"tags":["Fiber","Thiamine","Vitamin C"],"img":"","cost":"Price unverified","day":"WED","date":"Dec 9","imported":true,"category":"dinner"},{"name":"Korean gochujang chicken","cuisine":"KOREAN","time":"40 min","desc":"Brown rice, sesame broccoli and carrots","ingredients":["3 lb chicken breasts","3 cups dry brown rice","2 lb broccoli","1 lb carrots","3 tbsp gochujang","3 tbsp reduced-sodium soy sauce","2 tbsp honey","sesame oil","garlic","ginger","sesame seeds"],"steps":["Slice chicken and marinate with sauce, honey, garlic and ginger.","Griddle until 165°F. Steam or roast vegetables; serve with rice and sesame."],"tags":["Protein","Vitamin A","Vitamin K"],"img":"","cost":"Price unverified","day":"THU","date":"Dec 10","imported":true,"category":"dinner"},{"name":"Mediterranean lemon salmon","cuisine":"MEDITERRANEAN","time":"45 min","desc":"Herbed lentils, spinach and roasted carrots","ingredients":["2.5 lb salmon","1 lb dry lentils","8 oz fresh spinach","1 lb carrots","2 lemons","3 garlic cloves","parsley","olive oil"],"steps":["Cook lentils and toss with spinach, parsley, lemon and oil.","Roast carrots at 425°F; roast seasoned salmon until 145°F."],"tags":["Omega-3","Vitamin D","Folate"],"img":"","cost":"Price unverified","day":"FRI","date":"Dec 11","imported":true,"category":"dinner"},{"name":"Italian beef and mushroom ragù","cuisine":"ITALIAN","time":"80 min","desc":"Whole-wheat rigatoni and green salad","ingredients":["2 lb ground beef","16 oz mushrooms","2 carrots","1 onion","2 celery stalks","4 garlic cloves","2 cans crushed tomatoes","1.5 lb whole-wheat pasta","5 oz Parmesan","10 oz salad greens"],"steps":["Brown beef and drain fat. Sauté chopped vegetables and mushrooms.","Add tomatoes and simmer 45 minutes; toss with pasta and Parmesan. Serve salad."],"tags":["Iron","Zinc","Vitamin B12"],"img":"","cost":"Price unverified","day":"MON","date":"Dec 14","imported":true,"category":"dinner"},{"name":"Indian chicken saag","cuisine":"INDIAN","time":"50 min","desc":"Spinach, chickpeas, basmati and yogurt","ingredients":["3 lb chicken breasts","24 oz frozen spinach","2 cans chickpeas","1 onion","garlic","ginger","1 cup Greek yogurt","3 cups dry basmati rice","garam masala","cumin","turmeric"],"steps":["Freeze chicken on pickup day if cooking later; thaw in refrigerator.","Sauté onion, garlic, ginger and spices. Brown chicken; add spinach and chickpeas; simmer to 165°F.","Reduce heat and stir in yogurt; serve with rice."],"tags":["Folate","Calcium","Magnesium"],"img":"","cost":"Price unverified","day":"TUE","date":"Dec 15","imported":true,"category":"dinner"}];
+// Family-style American collection: original recipes, standard seven servings.
+const americanClassics = [
+ {
+  "name": "Classic beef meatloaf & mashed potatoes",
+  "time": "65 min",
+  "collection": "Comfort classics",
+  "desc": "Tomato-glazed meatloaf, creamy potatoes and peas.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g 90% lean ground beef",
+   "100 g rolled oats",
+   "100 g eggs (without shells)",
+   "150 g onion",
+   "240 g crushed tomatoes",
+   "1250 g potatoes",
+   "180 g 2% milk",
+   "500 g frozen green peas",
+   "20 g olive oil",
+   "3 tbsp ketchup",
+   "1 tbsp Worcestershire sauce",
+   "Salt and black pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 375°F. Mix beef, oats, eggs, finely diced onion, 120 g tomatoes, Worcestershire, salt and pepper; shape into a loaf on a rimmed pan.",
+   "Mix remaining tomatoes with ketchup and brush over loaf. Bake 45–55 minutes until center reaches 160°F; rest 10 minutes.",
+   "Boil chopped skin-on potatoes until tender; drain and mash with warmed milk and olive oil. Steam peas and serve."
+  ],
+  "portions": [
+   [
+    174030,
+    1100
+   ],
+   [
+    169705,
+    100
+   ],
+   [
+    171287,
+    100
+   ],
+   [
+    170000,
+    150
+   ],
+   [
+    170501,
+    240
+   ],
+   [
+    170026,
+    1250
+   ],
+   [
+    171267,
+    180
+   ],
+   [
+    170016,
+    500
+   ],
+   [
+    171413,
+    20
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Sunday pot roast with potatoes & carrots",
+  "time": "3 hr 30 min",
+  "collection": "Comfort classics",
+  "desc": "Slow-braised beef with the classic vegetables.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1350 g beef chuck",
+   "1100 g potatoes",
+   "600 g carrots",
+   "250 g onion",
+   "15 g garlic",
+   "25 g olive oil",
+   "3 cups low-sodium beef broth",
+   "1 tsp dried thyme",
+   "2 bay leaves",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 325°F. Pat beef dry, season, and brown all sides in oil in a Dutch oven.",
+   "Add sliced onions, garlic, broth, thyme and bay leaves; cover and braise 2 hours.",
+   "Add potato and carrot chunks. Cover and cook 45–75 minutes more until beef is fork-tender; discard bay leaves and serve with juices."
+  ],
+  "portions": [
+   [
+    168660,
+    1350
+   ],
+   [
+    170026,
+    1100
+   ],
+   [
+    170393,
+    600
+   ],
+   [
+    170000,
+    250
+   ],
+   [
+    169230,
+    15
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Cheeseburgers & oven fries",
+  "time": "40 min",
+  "collection": "Grill night",
+  "desc": "Beef patties, cheddar, crisp potatoes and tomato.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1050 g 90% lean ground beef",
+   "140 g cheddar cheese",
+   "1200 g potatoes",
+   "350 g tomatoes",
+   "120 g onion",
+   "35 g olive oil",
+   "7 whole-wheat buns",
+   "Mustard and ketchup to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F; cut potatoes into wedges, toss with oil, salt and pepper and roast 30–40 minutes, turning once.",
+   "Shape beef into seven patties, season, and grill or skillet-cook to 160°F. Melt cheddar on top.",
+   "Serve on the whole-wheat buns with tomato, onion and condiments; serve fries alongside."
+  ],
+  "portions": [
+   [
+    174030,
+    1050
+   ],
+   [
+    173414,
+    140
+   ],
+   [
+    170026,
+    1200
+   ],
+   [
+    170457,
+    350
+   ],
+   [
+    170000,
+    120
+   ],
+   [
+    171413,
+    35
+   ],
+   [
+    172688,
+    420
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Sloppy joes with crunchy slaw",
+  "time": "30 min",
+  "collection": "Weeknight favorites",
+  "desc": "Tangy beef sandwiches and a quick cabbage salad.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g 90% lean ground beef",
+   "180 g onion",
+   "250 g red bell peppers",
+   "500 g crushed tomatoes",
+   "550 g red cabbage",
+   "200 g carrots",
+   "120 g plain Greek yogurt",
+   "7 whole-wheat buns",
+   "15 g olive oil",
+   "2 tbsp ketchup",
+   "1 tbsp Worcestershire sauce",
+   "1 tbsp cider vinegar",
+   "1 tsp mustard"
+  ],
+  "steps": [
+   "Brown beef and diced onion and pepper in oil; cook beef to 160°F and drain excess fat.",
+   "Stir in crushed tomatoes, ketchup, Worcestershire and mustard; simmer 12–15 minutes to a thick sauce.",
+   "Toss shredded cabbage and carrot with yogurt and vinegar; serve beef on buns with slaw."
+  ],
+  "portions": [
+   [
+    174030,
+    1000
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    170108,
+    250
+   ],
+   [
+    170501,
+    500
+   ],
+   [
+    169977,
+    550
+   ],
+   [
+    170393,
+    200
+   ],
+   [
+    170903,
+    120
+   ],
+   [
+    172688,
+    420
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken pot pie with peas & carrots",
+  "time": "60 min",
+  "collection": "Comfort classics",
+  "desc": "A golden biscuit-style crust over creamy chicken and vegetables.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1050 g boneless skinless chicken breasts",
+   "400 g carrots",
+   "400 g frozen green peas",
+   "180 g onion",
+   "600 g potatoes",
+   "450 g 2% milk",
+   "25 g olive oil",
+   "2 cups low-sodium chicken broth",
+   "3 tbsp flour",
+   "1 sheet refrigerated pie crust",
+   "1 tsp dried thyme"
+  ],
+  "steps": [
+   "Heat oven to 400°F. Dice chicken, potato and carrots. Sauté onion and chicken in oil; add flour and stir 1 minute.",
+   "Gradually add broth and milk; add potatoes, carrots and thyme. Simmer until vegetables are tender and chicken reaches 165°F; stir in peas.",
+   "Transfer to a deep baking dish, cover with crust, cut steam vents and bake according to crust directions, about 25 minutes, until golden and bubbling."
+  ],
+  "portions": [
+   [
+    171077,
+    1050
+   ],
+   [
+    170393,
+    400
+   ],
+   [
+    170016,
+    400
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    170026,
+    600
+   ],
+   [
+    171267,
+    450
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken, broccoli & cheddar rice casserole",
+  "time": "55 min",
+  "collection": "Casseroles",
+  "desc": "A cozy, creamy baked rice dish without canned soup.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g boneless skinless chicken breasts",
+   "650 g broccoli",
+   "400 g dry brown rice",
+   "450 g 2% milk",
+   "210 g cheddar cheese",
+   "150 g onion",
+   "20 g olive oil",
+   "2 tbsp flour",
+   "1 tsp garlic powder",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Cook rice according to package. Heat oven to 375°F. Cut chicken into bite-size pieces and sauté with onion in oil until cooked to 165°F.",
+   "Steam broccoli until just tender. Whisk flour into milk in a saucepan, simmer until thickened, then stir in half the cheese.",
+   "Combine rice, broccoli, chicken and sauce in a greased baking dish. Top with remaining cheese and bake 20 minutes until bubbling."
+  ],
+  "portions": [
+   [
+    171077,
+    1000
+   ],
+   [
+    169967,
+    650
+   ],
+   [
+    169703,
+    400
+   ],
+   [
+    171267,
+    450
+   ],
+   [
+    173414,
+    210
+   ],
+   [
+    170000,
+    150
+   ],
+   [
+    171413,
+    20
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Baked macaroni & cheese with broccoli",
+  "time": "45 min",
+  "collection": "Casseroles",
+  "desc": "Cheddar sauce, pasta and broccoli in one family-size bake.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "500 g dry whole-wheat pasta",
+   "260 g cheddar cheese",
+   "650 g 2% milk",
+   "700 g broccoli",
+   "20 g olive oil",
+   "90 g whole-wheat bread",
+   "3 tbsp flour",
+   "1 tsp dry mustard",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 375°F. Cook pasta until just shy of tender; add broccoli for the last 3 minutes and drain.",
+   "Whisk flour into oil over medium heat; slowly whisk in milk and mustard, simmer to thicken, remove from heat and stir in cheddar.",
+   "Combine sauce, pasta and broccoli. Sprinkle with crumbled bread and bake 20 minutes until golden."
+  ],
+  "portions": [
+   [
+    169738,
+    500
+   ],
+   [
+    173414,
+    260
+   ],
+   [
+    171267,
+    650
+   ],
+   [
+    169967,
+    700
+   ],
+   [
+    171413,
+    20
+   ],
+   [
+    172688,
+    90
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Oven-crisp chicken tenders & potato wedges",
+  "time": "45 min",
+  "collection": "Weeknight favorites",
+  "desc": "Breaded chicken, crisp wedges and sweet peas.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g boneless skinless chicken breasts",
+   "250 g whole-wheat bread",
+   "100 g eggs (without shells)",
+   "1050 g potatoes",
+   "500 g frozen green peas",
+   "35 g olive oil",
+   "1 tsp paprika",
+   "1 tsp garlic powder",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F. Toss potato wedges with half the oil and roast 35–40 minutes, turning once.",
+   "Toast and crush bread into crumbs; season. Slice chicken into tenders, dip in beaten egg and coat in crumbs. Place on second pan and brush with remaining oil.",
+   "Bake tenders 15–22 minutes to 165°F. Steam peas and serve."
+  ],
+  "portions": [
+   [
+    171077,
+    1100
+   ],
+   [
+    172688,
+    250
+   ],
+   [
+    171287,
+    100
+   ],
+   [
+    170026,
+    1050
+   ],
+   [
+    170016,
+    500
+   ],
+   [
+    171413,
+    35
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Honey mustard chicken with roasted carrots",
+  "time": "40 min",
+  "collection": "Sheet-pan dinners",
+  "desc": "A simple honey-mustard glaze and two roasted vegetables.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g boneless skinless chicken thighs",
+   "650 g carrots",
+   "1000 g potatoes",
+   "35 g olive oil",
+   "3 tbsp Dijon mustard",
+   "2 tbsp honey",
+   "1 tsp garlic powder",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F. Chop carrots and potatoes and toss with half the oil. Roast 15 minutes.",
+   "Mix mustard, honey, garlic powder and remaining oil; coat chicken and arrange among vegetables on a second pan if crowded.",
+   "Roast another 20–25 minutes until chicken reaches 165°F and vegetables are tender."
+  ],
+  "portions": [
+   [
+    173627,
+    1100
+   ],
+   [
+    170393,
+    650
+   ],
+   [
+    170026,
+    1000
+   ],
+   [
+    171413,
+    35
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken parmesan with spaghetti & broccoli",
+  "time": "45 min",
+  "collection": "Weeknight favorites",
+  "desc": "Golden chicken, tomato sauce and melted mozzarella.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1050 g boneless skinless chicken breasts",
+   "450 g dry whole-wheat pasta",
+   "170 g whole-wheat bread",
+   "100 g eggs (without shells)",
+   "700 g crushed tomatoes",
+   "200 g mozzarella",
+   "65 g Parmesan",
+   "500 g broccoli",
+   "25 g olive oil",
+   "1 tsp Italian seasoning",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F. Toast and crumble bread, mix with Parmesan and seasoning; dip flattened chicken in beaten egg, then crumbs.",
+   "Arrange on oiled pan and bake 15 minutes, top with tomatoes and mozzarella, and bake until 165°F.",
+   "Cook spaghetti and steam broccoli; warm remaining tomato sauce and serve with chicken."
+  ],
+  "portions": [
+   [
+    171077,
+    1050
+   ],
+   [
+    169738,
+    450
+   ],
+   [
+    172688,
+    170
+   ],
+   [
+    171287,
+    100
+   ],
+   [
+    170501,
+    700
+   ],
+   [
+    170845,
+    200
+   ],
+   [
+    170848,
+    65
+   ],
+   [
+    169967,
+    500
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Beef & bean chili",
+  "time": "50 min",
+  "collection": "Soups & stews",
+  "desc": "A hearty tomato chili with beans, peppers and cheddar.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "900 g 90% lean ground beef",
+   "900 g drained white beans",
+   "1000 g crushed tomatoes",
+   "200 g onion",
+   "300 g red bell peppers",
+   "110 g cheddar cheese",
+   "15 g olive oil",
+   "2 tbsp chili powder",
+   "2 tsp cumin",
+   "1 tsp smoked paprika",
+   "1 cup water or low-sodium broth"
+  ],
+  "steps": [
+   "Brown beef and onion in oil, breaking up meat; cook to 160°F.",
+   "Add pepper, spices, tomatoes, beans and water or broth. Simmer uncovered 30 minutes, stirring occasionally.",
+   "Season to taste and serve with grated cheddar."
+  ],
+  "portions": [
+   [
+    174030,
+    900
+   ],
+   [
+    175204,
+    900
+   ],
+   [
+    170501,
+    1000
+   ],
+   [
+    170000,
+    200
+   ],
+   [
+    170108,
+    300
+   ],
+   [
+    173414,
+    110
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Turkey chili with white beans",
+  "time": "40 min",
+  "collection": "Soups & stews",
+  "desc": "A mild chili with tender turkey and white beans.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g ground turkey",
+   "950 g drained white beans",
+   "180 g onion",
+   "300 g red bell peppers",
+   "700 g crushed tomatoes",
+   "140 g plain Greek yogurt",
+   "15 g olive oil",
+   "2 tsp cumin",
+   "2 tsp chili powder",
+   "2 cups low-sodium broth"
+  ],
+  "steps": [
+   "Brown ground turkey and onion in oil until turkey reaches 165°F.",
+   "Add peppers, beans, tomatoes, broth and spices; simmer 20–25 minutes.",
+   "Serve with a spoonful of yogurt."
+  ],
+  "portions": [
+   [
+    172850,
+    1000
+   ],
+   [
+    175204,
+    950
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    170108,
+    300
+   ],
+   [
+    170501,
+    700
+   ],
+   [
+    170903,
+    140
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken noodle soup",
+  "time": "50 min",
+  "collection": "Soups & stews",
+  "desc": "Classic broth, carrots, peas and noodles.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g boneless skinless chicken breasts",
+   "450 g carrots",
+   "200 g onion",
+   "300 g frozen green peas",
+   "350 g dry whole-wheat pasta",
+   "15 g olive oil",
+   "10 cups low-sodium chicken broth",
+   "2 celery stalks",
+   "1 tsp dried thyme",
+   "Black pepper to taste"
+  ],
+  "steps": [
+   "Sauté chopped onion, celery and carrots in oil for 5 minutes. Add broth and thyme, then bring to a simmer.",
+   "Add chicken breasts and simmer gently until 165°F; remove, shred and return chicken to pot.",
+   "Add pasta and peas and cook until pasta is tender. Adjust seasoning and serve."
+  ],
+  "portions": [
+   [
+    171077,
+    1000
+   ],
+   [
+    170393,
+    450
+   ],
+   [
+    170000,
+    200
+   ],
+   [
+    170016,
+    300
+   ],
+   [
+    169738,
+    350
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Beef vegetable soup",
+  "time": "85 min",
+  "collection": "Soups & stews",
+  "desc": "Tender beef, potatoes, carrots, peas and tomatoes.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "950 g beef chuck",
+   "750 g potatoes",
+   "400 g carrots",
+   "350 g frozen green peas",
+   "600 g crushed tomatoes",
+   "180 g onion",
+   "20 g olive oil",
+   "8 cups low-sodium beef broth",
+   "1 bay leaf",
+   "Black pepper to taste"
+  ],
+  "steps": [
+   "Cut beef into bite-size pieces; brown in oil with onion.",
+   "Add broth, tomatoes and bay leaf. Simmer covered about 45 minutes until beef is nearly tender.",
+   "Add diced potatoes and carrots; simmer 20–25 minutes. Add peas for last 5 minutes and remove bay leaf."
+  ],
+  "portions": [
+   [
+    168660,
+    950
+   ],
+   [
+    170026,
+    750
+   ],
+   [
+    170393,
+    400
+   ],
+   [
+    170016,
+    350
+   ],
+   [
+    170501,
+    600
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    171413,
+    20
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Loaded baked potatoes with broccoli & beef",
+  "time": "70 min",
+  "collection": "Weeknight favorites",
+  "desc": "Fluffy potatoes topped with seasoned beef, cheddar and broccoli.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1600 g potatoes",
+   "900 g 90% lean ground beef",
+   "600 g broccoli",
+   "180 g cheddar cheese",
+   "140 g plain Greek yogurt",
+   "15 g olive oil",
+   "1 tsp garlic powder",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F; scrub seven medium potatoes, pierce and bake 50–65 minutes until tender.",
+   "Brown beef in oil with seasoning to 160°F. Steam broccoli and grate cheese.",
+   "Split potatoes, fill with beef and broccoli, sprinkle with cheddar and finish with yogurt."
+  ],
+  "portions": [
+   [
+    170026,
+    1600
+   ],
+   [
+    174030,
+    900
+   ],
+   [
+    169967,
+    600
+   ],
+   [
+    173414,
+    180
+   ],
+   [
+    170903,
+    140
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Pork tenderloin with mashed potatoes & peas",
+  "time": "45 min",
+  "collection": "Comfort classics",
+  "desc": "Juicy sliced pork, skin-on mash and green peas.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1200 g pork tenderloin",
+   "1200 g potatoes",
+   "220 g 2% milk",
+   "550 g frozen green peas",
+   "30 g olive oil",
+   "10 g garlic",
+   "1 tsp rosemary",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 400°F. Rub pork with oil, minced garlic, rosemary, salt and pepper.",
+   "Roast tenderloins until 145°F, about 20–30 minutes depending on thickness; rest at least 3 minutes.",
+   "Boil potatoes until tender and mash with warm milk. Steam peas; slice pork and serve."
+  ],
+  "portions": [
+   [
+    168249,
+    1200
+   ],
+   [
+    170026,
+    1200
+   ],
+   [
+    171267,
+    220
+   ],
+   [
+    170016,
+    550
+   ],
+   [
+    171413,
+    30
+   ],
+   [
+    169230,
+    10
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "BBQ pork tenderloin sandwiches & slaw",
+  "time": "45 min",
+  "collection": "Grill night",
+  "desc": "Smoky sliced pork, tangy slaw and whole-grain buns.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1250 g pork tenderloin",
+   "7 whole-wheat buns",
+   "650 g red cabbage",
+   "230 g carrots",
+   "150 g plain Greek yogurt",
+   "20 g olive oil",
+   "1/2 cup barbecue sauce",
+   "2 tbsp cider vinegar",
+   "1 tsp smoked paprika"
+  ],
+  "steps": [
+   "Rub pork with oil and smoked paprika; grill over medium heat or roast at 400°F until 145°F, then rest at least 3 minutes.",
+   "Brush with barbecue sauce and slice thinly.",
+   "Mix shredded cabbage and carrots with yogurt and vinegar. Serve pork on buns with slaw."
+  ],
+  "portions": [
+   [
+    168249,
+    1250
+   ],
+   [
+    172688,
+    420
+   ],
+   [
+    169977,
+    650
+   ],
+   [
+    170393,
+    230
+   ],
+   [
+    170903,
+    150
+   ],
+   [
+    171413,
+    20
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "BBQ chicken thighs with sweet potato wedges",
+  "time": "45 min",
+  "collection": "Grill night",
+  "desc": "Sweet-smoky chicken and roasted broccoli.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1200 g boneless skinless chicken thighs",
+   "1100 g sweet potatoes",
+   "600 g broccoli",
+   "35 g olive oil",
+   "1/2 cup barbecue sauce",
+   "1 tsp smoked paprika",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F. Toss sweet potato wedges and broccoli in oil and season; roast wedges 25–35 minutes and broccoli 15–20 minutes.",
+   "Season chicken, grill or roast on a separate pan until 165°F; brush with barbecue sauce during the final few minutes.",
+   "Serve chicken with the roasted vegetables."
+  ],
+  "portions": [
+   [
+    173627,
+    1200
+   ],
+   [
+    168483,
+    1100
+   ],
+   [
+    169967,
+    600
+   ],
+   [
+    171413,
+    35
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Hamburger steak with mushroom gravy",
+  "time": "45 min",
+  "collection": "Comfort classics",
+  "desc": "Pan-browned beef patties, mushroom gravy and mash.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g 90% lean ground beef",
+   "400 g mushrooms",
+   "180 g onion",
+   "1200 g potatoes",
+   "180 g 2% milk",
+   "450 g frozen green peas",
+   "25 g olive oil",
+   "2 cups low-sodium beef broth",
+   "2 tbsp flour",
+   "1 tsp Worcestershire sauce"
+  ],
+  "steps": [
+   "Shape seven oval beef patties, season and sear in oil until 160°F; transfer to a plate.",
+   "Sauté sliced onion and mushrooms, stir in flour and gradually whisk in broth and Worcestershire. Simmer until thick and return patties to gravy.",
+   "Boil potatoes and mash with milk; steam peas and serve."
+  ],
+  "portions": [
+   [
+    174030,
+    1100
+   ],
+   [
+    169251,
+    400
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    170026,
+    1200
+   ],
+   [
+    171267,
+    180
+   ],
+   [
+    170016,
+    450
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Beef shepherd’s pie",
+  "time": "60 min",
+  "collection": "Casseroles",
+  "desc": "Savory beef and vegetables under golden potato mash.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g 90% lean ground beef",
+   "1400 g potatoes",
+   "400 g carrots",
+   "400 g frozen green peas",
+   "180 g onion",
+   "200 g 2% milk",
+   "100 g cheddar cheese",
+   "15 g olive oil",
+   "2 tbsp tomato paste",
+   "1 cup low-sodium beef broth",
+   "1 tsp thyme"
+  ],
+  "steps": [
+   "Heat oven to 400°F. Boil potatoes, drain and mash with milk.",
+   "Brown beef and onion in oil to 160°F. Stir in diced carrots, paste, broth and thyme; simmer until carrots soften, then stir in peas.",
+   "Spread filling in a baking dish, top with mash and cheddar and bake 20–25 minutes until bubbling."
+  ],
+  "portions": [
+   [
+    174030,
+    1000
+   ],
+   [
+    170026,
+    1400
+   ],
+   [
+    170393,
+    400
+   ],
+   [
+    170016,
+    400
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    171267,
+    200
+   ],
+   [
+    173414,
+    100
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Turkey meatballs with spaghetti",
+  "time": "45 min",
+  "collection": "Weeknight favorites",
+  "desc": "Tender turkey meatballs in a simple tomato sauce.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g ground turkey",
+   "100 g eggs (without shells)",
+   "80 g rolled oats",
+   "75 g Parmesan",
+   "500 g dry whole-wheat pasta",
+   "900 g crushed tomatoes",
+   "250 g spinach",
+   "20 g olive oil",
+   "12 g garlic",
+   "2 tsp Italian seasoning",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 400°F. Mix turkey, eggs, oats, Parmesan and seasoning; roll into meatballs and bake about 18–22 minutes to 165°F.",
+   "Sauté garlic in oil, add crushed tomatoes and simmer 15 minutes; wilt spinach into sauce.",
+   "Cook spaghetti and toss with sauce and meatballs."
+  ],
+  "portions": [
+   [
+    172850,
+    1100
+   ],
+   [
+    171287,
+    100
+   ],
+   [
+    169705,
+    80
+   ],
+   [
+    170848,
+    75
+   ],
+   [
+    169738,
+    500
+   ],
+   [
+    170501,
+    900
+   ],
+   [
+    168462,
+    250
+   ],
+   [
+    171413,
+    20
+   ],
+   [
+    169230,
+    12
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "One-pan cheeseburger pasta",
+  "time": "35 min",
+  "collection": "Weeknight favorites",
+  "desc": "A homemade skillet dinner with beef and cheddar.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "900 g 90% lean ground beef",
+   "450 g dry whole-wheat pasta",
+   "500 g crushed tomatoes",
+   "300 g 2% milk",
+   "180 g cheddar cheese",
+   "150 g onion",
+   "350 g frozen green peas",
+   "15 g olive oil",
+   "2 cups low-sodium broth",
+   "1 tbsp mustard",
+   "1 tsp garlic powder"
+  ],
+  "steps": [
+   "Brown beef and onion in a large deep skillet in oil to 160°F.",
+   "Stir in dry pasta, tomatoes, milk, broth and seasonings. Simmer covered, stirring often and adding water as needed, until pasta is tender.",
+   "Stir in peas until hot; remove from heat and melt in cheese."
+  ],
+  "portions": [
+   [
+    174030,
+    900
+   ],
+   [
+    169738,
+    450
+   ],
+   [
+    170501,
+    500
+   ],
+   [
+    171267,
+    300
+   ],
+   [
+    173414,
+    180
+   ],
+   [
+    170000,
+    150
+   ],
+   [
+    170016,
+    350
+   ],
+   [
+    171413,
+    15
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Baked salmon with rice pilaf & peas",
+  "time": "35 min",
+  "collection": "Fish night",
+  "desc": "Herb-roasted salmon, simple rice and green vegetables.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1050 g salmon",
+   "400 g dry brown rice",
+   "450 g frozen green peas",
+   "250 g carrots",
+   "120 g onion",
+   "25 g olive oil",
+   "1 lemon",
+   "1 tsp dried dill",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Sauté diced onion and carrot in oil, stir in dry rice, then cook with water according to package; stir in peas at the end.",
+   "Heat oven to 400°F. Season salmon with lemon, dill and pepper.",
+   "Roast salmon about 12–20 minutes until 145°F. Serve with rice pilaf."
+  ],
+  "portions": [
+   [
+    175167,
+    1050
+   ],
+   [
+    169703,
+    400
+   ],
+   [
+    170016,
+    450
+   ],
+   [
+    170393,
+    250
+   ],
+   [
+    170000,
+    120
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Salmon cakes with potato & cabbage slaw",
+  "time": "45 min",
+  "collection": "Fish night",
+  "desc": "Pan-crisp salmon cakes and tangy slaw.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g salmon",
+   "100 g eggs (without shells)",
+   "90 g rolled oats",
+   "1000 g potatoes",
+   "500 g red cabbage",
+   "200 g carrots",
+   "150 g plain Greek yogurt",
+   "35 g olive oil",
+   "1 tbsp Dijon mustard",
+   "1 lemon",
+   "1 tbsp cider vinegar"
+  ],
+  "steps": [
+   "Bake salmon at 400°F to 145°F; cool slightly and flake. Meanwhile roast diced potatoes with half the oil.",
+   "Mix flaked salmon, eggs, oats, mustard and lemon; form seven patties and cook in remaining oil until golden and 160°F in the center.",
+   "Mix shredded cabbage and carrots with yogurt and vinegar; serve with cakes and potatoes."
+  ],
+  "portions": [
+   [
+    175167,
+    1000
+   ],
+   [
+    171287,
+    100
+   ],
+   [
+    169705,
+    90
+   ],
+   [
+    170026,
+    1000
+   ],
+   [
+    169977,
+    500
+   ],
+   [
+    170393,
+    200
+   ],
+   [
+    170903,
+    150
+   ],
+   [
+    171413,
+    35
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Garlic shrimp with pasta & peas",
+  "time": "30 min",
+  "collection": "Fish night",
+  "desc": "A quick buttery-style garlic pasta with tender shrimp.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1050 g peeled shrimp",
+   "500 g dry whole-wheat pasta",
+   "500 g frozen green peas",
+   "18 g garlic",
+   "40 g olive oil",
+   "100 g Parmesan",
+   "1 lemon",
+   "Black pepper to taste"
+  ],
+  "steps": [
+   "Cook pasta; add peas for last 3 minutes. Reserve a cup of cooking water.",
+   "Sauté sliced garlic in olive oil, add shrimp and cook until opaque and pearly and 145°F.",
+   "Toss with pasta, peas, Parmesan, lemon and a little reserved water."
+  ],
+  "portions": [
+   [
+    175179,
+    1050
+   ],
+   [
+    169738,
+    500
+   ],
+   [
+    170016,
+    500
+   ],
+   [
+    169230,
+    18
+   ],
+   [
+    171413,
+    40
+   ],
+   [
+    170848,
+    100
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken fajita quesadillas",
+  "time": "35 min",
+  "collection": "Weeknight favorites",
+  "desc": "Cheesy chicken, peppers and tortillas with avocado.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g boneless skinless chicken breasts",
+   "500 g red bell peppers",
+   "250 g onion",
+   "560 g corn tortillas",
+   "200 g cheddar cheese",
+   "250 g avocado flesh",
+   "25 g olive oil",
+   "1 tsp cumin",
+   "1 tsp chili powder",
+   "1 lime"
+  ],
+  "steps": [
+   "Slice chicken, onions and peppers. Sauté with oil and spices until chicken reaches 165°F.",
+   "Fill tortillas with chicken mixture and cheese, fold and toast in batches until crisp and cheese melts.",
+   "Serve with sliced avocado and lime."
+  ],
+  "portions": [
+   [
+    171077,
+    1000
+   ],
+   [
+    170108,
+    500
+   ],
+   [
+    170000,
+    250
+   ],
+   [
+    175036,
+    560
+   ],
+   [
+    173414,
+    200
+   ],
+   [
+    171705,
+    250
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Homestyle chicken & rice skillet",
+  "time": "45 min",
+  "collection": "Weeknight favorites",
+  "desc": "Tender chicken and fluffy rice with carrots and peas.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g boneless skinless chicken thighs",
+   "420 g dry brown rice",
+   "400 g carrots",
+   "350 g frozen green peas",
+   "160 g onion",
+   "25 g olive oil",
+   "Low-sodium chicken broth, amount per rice package",
+   "1 tsp paprika",
+   "1 tsp thyme"
+  ],
+  "steps": [
+   "Season chicken and brown in oil; set aside. Sauté onion and diced carrots in same pan.",
+   "Add rice and broth according to package; nestle chicken on top and cover. Simmer until rice is tender and chicken reaches 165°F, about 35 minutes for brown rice.",
+   "Stir in peas and heat through."
+  ],
+  "portions": [
+   [
+    173627,
+    1100
+   ],
+   [
+    169703,
+    420
+   ],
+   [
+    170393,
+    400
+   ],
+   [
+    170016,
+    350
+   ],
+   [
+    170000,
+    160
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Creamy chicken & mushroom pasta",
+  "time": "35 min",
+  "collection": "Weeknight favorites",
+  "desc": "Savory mushrooms, chicken and a creamy milk sauce.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1000 g boneless skinless chicken breasts",
+   "500 g mushrooms",
+   "500 g dry whole-wheat pasta",
+   "400 g 2% milk",
+   "100 g Parmesan",
+   "250 g spinach",
+   "25 g olive oil",
+   "2 tbsp flour",
+   "1 tsp garlic powder",
+   "Black pepper to taste"
+  ],
+  "steps": [
+   "Cook pasta. Sauté sliced chicken in oil until 165°F; transfer to a plate.",
+   "Brown mushrooms, stir in flour, then gradually add milk. Simmer until thickened.",
+   "Return chicken, wilt spinach and stir in Parmesan. Toss with pasta."
+  ],
+  "portions": [
+   [
+    171077,
+    1000
+   ],
+   [
+    169251,
+    500
+   ],
+   [
+    169738,
+    500
+   ],
+   [
+    171267,
+    400
+   ],
+   [
+    170848,
+    100
+   ],
+   [
+    168462,
+    250
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Broccoli cheddar soup with toast",
+  "time": "40 min",
+  "collection": "Soups & stews",
+  "desc": "Creamy broccoli, carrots and cheddar, with toast.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "950 g broccoli",
+   "300 g carrots",
+   "180 g onion",
+   "700 g 2% milk",
+   "250 g cheddar cheese",
+   "420 g whole-wheat bread",
+   "20 g olive oil",
+   "4 cups low-sodium broth",
+   "3 tbsp flour",
+   "Black pepper to taste"
+  ],
+  "steps": [
+   "Sauté onion and carrot in oil. Stir in flour, then whisk in broth and milk.",
+   "Add broccoli and simmer until tender, about 12–15 minutes. Blend part of the soup if desired.",
+   "Remove from heat, stir in cheese until melted and serve with toast."
+  ],
+  "portions": [
+   [
+    169967,
+    950
+   ],
+   [
+    170393,
+    300
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    171267,
+    700
+   ],
+   [
+    173414,
+    250
+   ],
+   [
+    172688,
+    420
+   ],
+   [
+    171413,
+    20
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Breakfast-for-dinner egg & potato hash",
+  "time": "40 min",
+  "collection": "Weeknight favorites",
+  "desc": "Crispy potatoes, sweet peppers and eggs.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "700 g eggs (without shells)",
+   "1150 g potatoes",
+   "400 g red bell peppers",
+   "180 g onion",
+   "250 g spinach",
+   "110 g cheddar cheese",
+   "35 g olive oil",
+   "1 tsp paprika",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Dice potatoes and parboil 6–8 minutes; drain well. Brown in oil in a large skillet.",
+   "Add onion and peppers and sauté until tender; fold in spinach.",
+   "Make wells, add eggs and cover until yolks and whites are set. Top with cheddar and serve."
+  ],
+  "portions": [
+   [
+    171287,
+    700
+   ],
+   [
+    170026,
+    1150
+   ],
+   [
+    170108,
+    400
+   ],
+   [
+    170000,
+    180
+   ],
+   [
+    168462,
+    250
+   ],
+   [
+    173414,
+    110
+   ],
+   [
+    171413,
+    35
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Chicken & biscuit skillet",
+  "time": "55 min",
+  "collection": "Comfort classics",
+  "desc": "Creamy chicken and vegetables topped with golden biscuits.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1100 g boneless skinless chicken thighs",
+   "400 g carrots",
+   "400 g frozen green peas",
+   "160 g onion",
+   "450 g 2% milk",
+   "25 g olive oil",
+   "2 cups low-sodium broth",
+   "3 tbsp flour",
+   "1 can refrigerated biscuits",
+   "1 tsp thyme"
+  ],
+  "steps": [
+   "Heat oven per biscuit package. Dice chicken and sauté with onion in oil; cook to 165°F.",
+   "Stir in flour, then whisk in broth and milk. Add carrots and thyme and simmer until tender; stir in peas.",
+   "Top with biscuits in an oven-safe skillet and bake according to package until biscuits are cooked through and filling bubbles."
+  ],
+  "portions": [
+   [
+    173627,
+    1100
+   ],
+   [
+    170393,
+    400
+   ],
+   [
+    170016,
+    400
+   ],
+   [
+    170000,
+    160
+   ],
+   [
+    171267,
+    450
+   ],
+   [
+    171413,
+    25
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ },
+ {
+  "name": "Roast chicken breasts & dinner vegetables",
+  "time": "50 min",
+  "collection": "Sheet-pan dinners",
+  "desc": "Simple Sunday-style chicken, potatoes, carrots and peas.",
+  "cuisine": "American",
+  "serves": 7,
+  "ingredients": [
+   "1200 g boneless skinless chicken breasts",
+   "1200 g potatoes",
+   "500 g carrots",
+   "400 g frozen green peas",
+   "35 g olive oil",
+   "12 g garlic",
+   "1 tsp rosemary",
+   "1 tsp paprika",
+   "Salt and pepper to taste"
+  ],
+  "steps": [
+   "Heat oven to 425°F. Toss potato and carrot chunks with half the oil, rosemary and salt; roast 15 minutes.",
+   "Rub chicken with remaining oil, garlic and paprika. Add to a separate pan and roast until 165°F, about 20–30 minutes.",
+   "Steam peas; serve chicken with roasted vegetables."
+  ],
+  "portions": [
+   [
+    171077,
+    1200
+   ],
+   [
+    170026,
+    1200
+   ],
+   [
+    170393,
+    500
+   ],
+   [
+    170016,
+    400
+   ],
+   [
+    171413,
+    35
+   ],
+   [
+    169230,
+    12
+   ]
+  ],
+  "tags": [],
+  "img": "",
+  "classic": true,
+  "nutritionPartial": true,
+  "nutritionNote": "Ingredient-based estimate from measured foods; condiments, broth, seasonings and packaged pastry or biscuits are not included. Buns use a whole-wheat bread proxy. Cooking losses and exact brands may vary."
+ }
+];
 const dinnerCatalog = [...publishedDec9,...meals.map(meal => ({...meal})),
-  ...mealAlternates.map(meal => ({...meal, img: ''})), ...extraDinners];
+  ...mealAlternates.map(meal => ({...meal, img: ''})), ...extraDinners,...americanClassics];
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 const shortDate = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'});
 const fullDate = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
@@ -1315,7 +3213,7 @@ function draftRecipeCard(m){
 function weeklyDraftView() {
   if (!weeklyDraft) return '';
   const plan=weeklyDraft, coverage=draftCoverage(plan), groceryRows=shoppingItems(plan),groceries=groceryRows.filter(g=>!g.removed),stockCovered=groceryRows.filter(g=>g.inventoryCovered).length;
-  const partial=plan.published||plan.meals.some(m=>m.imported)||plan.lunchSelection.some(i=>i>=builtInLunchCount);
+  const partial=plan.published||plan.meals.some(m=>m.imported||m.nutritionPartial)||plan.lunchSelection.some(i=>i>=builtInLunchCount);
   const matched=groceries.filter(g=>matchedSales([g.name]).length).length;
   return `<section class="panel weekly-review" id="weekly-review">
     <span class="eyebrow">YOUR NEXT WEEK · READY TO REVIEW</span><h3>${weekLabel(plan.week)}</h3>
@@ -1364,7 +3262,7 @@ function homeSettings(){return '<details class="home-fold"><summary>Local grocer
 function menuView(){return `${homeOverview()}${weeklyDraftView()}${nutritionStory(nutritionData(),true)}<div class="section-head"><div><h3>This week’s dinners</h3><p>${meals.length} meals · serves ${familyCount()}</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p>${nutritionDinnerNote(m,i,additions)}<div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div class="meal-actions"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button></div><details class="meal-extra"><summary>Meal details &amp; options</summary><div class="meal-actions"><button class="btn light" onclick="openEditor(${i})">Edit recipe</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</details>${tasteControls('dinner',i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${esc(l[0])}</h4><p>${esc(l[1])}</p><small style="color:var(--green)">${esc(l[2])} · quick assembly</small>${nutritionMealNote(lunchNutrients(i),id>=builtInLunchCount)}${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}${tasteControls('lunch',i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
+function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;if(m.classic){m.imported=true;m.nutrition={};m.nutritionPartial=true;}}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
 // Smart swaps rank the full week, not just the dish in isolation.
 const diversityGroups=[
  ['Chicken',/\b(chicken|shawarma)\b/i],['Turkey',/\bturkey\b/i],['Beef',/\b(beef|steak|brisket|sirloin)\b/i],['Pork',/\b(pork|carnitas|bacon|ham)\b/i],['Oily fish',/\b(salmon|sardines?|trout|mackerel)\b/i],['Other fish',/\b(tuna|cod|tilapia|white fish|halibut)\b/i],['Shellfish',/\b(shrimp|mussels?|clams?|prawns?|oysters?)\b/i],['Eggs',/\beggs?\b/i],['Legumes',/\b(beans?|lentils?|chickpeas?|edamame|tofu|hummus)\b/i]
@@ -2278,6 +4176,27 @@ function queuedImports() {
     recipeCategory(recipe) === 'dinner' && recipe.queueKey && !scheduledImports.includes(recipe.queueKey));
 }
 
+let classicFilter='all',classicSearch='';
+function classicRows(){
+ const q=classicSearch.trim().toLowerCase(),list=americanClassics.map((r,i)=>({r,i})).filter(({r})=>(classicFilter==='all'||r.collection===classicFilter)&&(!q||[r.name,r.desc,...r.ingredients].join(' ').toLowerCase().includes(q)));
+ return '<p class="form-help">'+list.length+' matching recipes</p>'+list.map(({r,i})=>'<button class="classic-row" onclick="openClassicRecipe('+i+')"><span><strong>'+esc(r.name)+'</strong><small>'+esc(r.time)+' · '+esc(r.collection)+'</small></span><span aria-hidden="true">›</span></button>').join('')+(list.length?'':'<p>No matching recipes. Try a different search.</p>');
+}
+function filterClassics(value,kind){if(kind==='search')classicSearch=String(value||'').slice(0,100);else classicFilter=value;const el=document.getElementById('classic-results');if(el)el.innerHTML=classicRows();}
+function classicsView(){
+ const groups=[...new Set(americanClassics.map(r=>r.collection))];
+ return '<section class="panel classics-panel"><span class="eyebrow">THE FAMILY TABLE</span><h3>American family favorites</h3><p>'+americanClassics.length+' familiar dinners, with full recipes and measured ingredient estimates. Search by meal or ingredient, or browse by style.</p><label class="nutri-select">Search recipes <input type="search" placeholder="Meatloaf, chicken, potatoes…" value="'+esc(classicSearch)+'" oninput="filterClassics(this.value,&quot;search&quot;)"></label><label class="nutri-select">Collection <select onchange="filterClassics(this.value,&quot;group&quot;)">'+['all',...groups].map(g=>'<option value="'+esc(g)+'" '+(g===classicFilter?'selected':'')+'>'+esc(g==='all'?'All American favorites':g)+'</option>').join('')+'</select></label><div id="classic-results">'+classicRows()+'</div></section>';
+}
+function openClassicRecipe(i){
+ const r=americanClassics[i];if(!r)return;const m=document.getElementById('modal'),active=Boolean(localStorage.getItem(STORAGE_KEY));
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><span class="eyebrow">'+esc(r.collection)+'</span><h3>'+esc(r.name)+'</h3><p>'+esc(r.time)+' · serves '+familyCount()+' · '+esc(r.desc)+'</p>'+nutritionDinnerNote(r)+'<h4>Ingredients</h4><ul>'+householdLines(r.ingredients,familyCount()/7).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><h4>Method</h4><ol>'+r.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p class="note">'+esc(r.nutritionNote)+' Ingredient amounts scale; adjust cooking vessels, timing and batches for your household.</p>'+(active?'<label class="nutri-select">Replace a planned dinner <select id="classic-slot">'+meals.map((x,j)=>'<option value="'+j+'">'+esc(x.day+' · '+x.name)+'</option>').join('')+'</select></label><button class="btn" onclick="chooseClassicRecipe('+i+',document.getElementById(&quot;classic-slot&quot;).value)">Use this recipe</button>':'<p>Start your weekly plan before replacing a dinner.</p>')+'</div></div>';m.classList.remove('hide');
+}
+function chooseClassicRecipe(i,index){
+ const recipe=americanClassics[i],j=Number(index),old=meals[j];if(!recipe||!Number.isInteger(j)||!old||!localStorage.getItem(STORAGE_KEY))return;
+ if(meals.some((m,k)=>k!==j&&m.name===recipe.name)){showToast('This recipe is already in your week.');return;}
+ const dislikes=tasteDislikes(recipe);
+ if(!confirm('Replace '+old.name+' with '+recipe.name+'? Existing sides and additions stay with the dinner.'+(dislikes.length?' Contains taste preference matches: '+dislikes.join(', ')+'.':'')))return;
+ smartSwapSession={index:j,original:old,choices:[{recipe}]};applySmartSwap(0);
+}
 function catalogView() {
   return `<div class="section-head"><div><h3>Built-in recipe library</h3></div></div>
     <div class="panel"><details><summary>${dinnerCatalog.length} dinners · serves 7</summary>
