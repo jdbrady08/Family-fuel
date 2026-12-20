@@ -21,6 +21,7 @@ img[hidden]{display:none!important}
 /* Weekly planning refresh */
 body{background:#f6f4ed}.shell{max-width:1060px}.top{margin-bottom:10px}.tabs{margin:10px 0 14px}.panel h3,.weekly-review h3{font:700 24px/1.15 Georgia;margin:7px 0 10px}.btn{min-height:44px}.app-tools{margin:8px 0 14px;color:var(--muted);font-size:13px}.app-tools>summary{cursor:pointer;padding:7px}.home-overview{background:#e5ecdf;border:1px solid #d1ddcb;border-radius:22px;padding:22px;margin-bottom:16px}.home-overview h2{font:700 29px/1.1 Georgia;margin:7px 0}.home-overview p{margin:0;color:var(--muted)}.home-tiles,.review-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}.home-tiles>*,.review-stats>div{display:grid;gap:4px;text-align:left;border:1px solid #d6e0cf;background:#fffdf8;border-radius:13px;padding:12px;color:var(--ink);min-width:0}.home-tiles strong,.review-stats strong{font:700 25px Georgia}.home-tiles span,.review-stats small{font-size:12px;line-height:1.25;color:var(--muted)}.home-quick,.review-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.weekly-review{border:1px solid #c8d8c3;border-left:5px solid var(--green);margin:0 0 20px}.weekly-review>small{color:var(--muted)}.draft-details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;scroll-margin-top:15px}.draft-details summary,.home-fold summary{font-weight:650;cursor:pointer;padding:10px 0}.draft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.draft-recipe{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}.draft-recipe img{width:100%;height:132px;object-fit:cover;display:block}.draft-recipe-body{padding:13px}.draft-recipe h4{font:700 19px Georgia;margin:4px 0}.draft-recipe p{font-size:13px;margin:6px 0;color:var(--muted)}.draft-recipe ul,.draft-recipe ol,.draft-details ul{padding-left:22px}.draft-recipe li,.draft-details li{margin-bottom:6px}.deal-note{font-weight:600}.draft-lunches>details{border-bottom:1px solid var(--line)}.preview-nutrient{display:grid;grid-template-columns:120px 1fr 55px;gap:8px;align-items:center;font-size:12px;margin:10px 0}.preview-nutrient progress{width:100%;accent-color:var(--green)}.home-fold{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px 15px;margin:12px 0}.home-fold .panel{box-shadow:none;border:0;padding:8px 0}.bottomnav button.active{color:var(--green);font-weight:750}.bottomnav button{min-height:44px}.meal .meal-foot{font-size:13px}
 @media(max-width:650px){.shell{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:105px}.tabs{display:none}.top{margin-bottom:12px}.home-overview{padding:16px}.home-overview h2{font-size:25px}.home-tiles>*,.review-stats>div{padding:9px}.home-tiles strong,.review-stats strong{font-size:22px}.review-actions .btn{flex:1}.draft-grid{grid-template-columns:1fr}.draft-recipe img{height:150px}.bottomnav button{min-width:44px}.home-quick .btn{flex:1}.panel{padding:15px}.meal img{height:180px}}
+.smart-swap-card{border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;background:#fffefa}.smart-swap-card h4{font:700 20px Georgia;margin:6px 0}.smart-swap-card p{margin:9px 0;color:var(--muted)}.smart-swap-card .btn{width:100%}.smart-swap-recipe{display:flex;gap:12px;align-items:center;margin:6px 0}.smart-swap-recipe img{width:90px;height:78px;object-fit:cover;border-radius:10px}.smart-swap-metrics{font-size:12px;font-weight:650}.smart-swap-card .eyebrow{color:var(--green)}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -927,7 +928,7 @@ function validWeekKey(key) {
 
 function scheduleDinners(selection, week) {
   return selection.map((recipe, i) => ({
-    ...recipe, ...(recipe.researchWeek===week&&Number.isInteger(recipe.dayOffset)?{day:['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,recipe.dayOffset).getDay()],date:shortDate.format(weekDate(week,recipe.dayOffset))}:week==='2026-12-09' && publishedDec9.some(m=>m.name===recipe.name) ? {day:recipe.day,date:recipe.date} : {day: ['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()], date: shortDate.format(weekDate(week, i))}),
+    ...recipe, ...(Number.isInteger(recipe.scheduledOffset)&&recipe.scheduledOffset>=0&&recipe.scheduledOffset<=6?{day:['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,recipe.scheduledOffset).getDay()],date:shortDate.format(weekDate(week,recipe.scheduledOffset))}:recipe.researchWeek===week&&Number.isInteger(recipe.dayOffset)?{day:['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,recipe.dayOffset).getDay()],date:shortDate.format(weekDate(week,recipe.dayOffset))}:week==='2026-12-09' && publishedDec9.some(m=>m.name===recipe.name) ? {day:recipe.day,date:recipe.date} : {day: ['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()], date: shortDate.format(weekDate(week, i))}),
   }));
 }
 
@@ -970,7 +971,7 @@ function draftWeek(week, previousMeals, previousLunches) {
     let bestRank = -Infinity;
     candidates.forEach((candidate, i) => {
       if (preferFresh && !candidate.fresh) return;
-      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients);
+      const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients) + 0.25*diversityRank(candidate.recipe,selected).score;
       if (rank + cuisinePreference(candidate.recipe) > bestRank) {
         bestIndex = i;
         bestRank = rank + cuisinePreference(candidate.recipe);
@@ -1103,18 +1104,104 @@ function menuView(){return `${homeOverview()}${weeklyDraftView()}<div class="sec
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
-function swapMeal(i) {
-  const meal = meals[i];
-  const inUse = new Set(meals.map(item => item.name));
-  const start = dinnerCatalog.findIndex(recipe => recipe.name === meal.name) + 1;
-  const alternatives = [...dinnerCatalog.slice(start), ...dinnerCatalog.slice(0, start)];
-  const next = alternatives.find(recipe => !inUse.has(recipe.name));
-  if (!next) return;
-  meals[i] = {...next, sides: meal.sides || [], day: meal.day, date: meal.date};
-  delete eaten[i];
-  persistState();
-  render();
-  showToast('Dinner swapped. Open it to review the recipe.');
+// Smart swaps rank the full week, not just the dish in isolation.
+const diversityGroups=[
+ ['Chicken',/\b(chicken|shawarma)\b/i],['Turkey',/\bturkey\b/i],['Beef',/\b(beef|steak|brisket|sirloin)\b/i],['Pork',/\b(pork|carnitas|bacon|ham)\b/i],['Oily fish',/\b(salmon|sardines?|trout|mackerel)\b/i],['Other fish',/\b(tuna|cod|tilapia|white fish|halibut)\b/i],['Shellfish',/\b(shrimp|mussels?|clams?|prawns?|oysters?)\b/i],['Eggs',/\beggs?\b/i],['Legumes',/\b(beans?|lentils?|chickpeas?|edamame|tofu|hummus)\b/i]
+];
+const diversityPlants=[
+ ['Leafy greens',/\b(spinach|kale|chard|greens|arugula|lettuce)\b/i],['Cruciferous vegetables',/\b(broccoli|cauliflower|cabbage|brussels sprouts)\b/i],['Orange vegetables',/\b(carrots?|sweet potatoes?|butternut squash|pumpkin)\b/i],['Tomatoes and peppers',/\b(tomatoes?|peppers?)\b/i],['Alliums',/\b(onions?|garlic|leeks?|shallots?)\b/i],['Mushrooms',/\bmushrooms?\b/i],['Beans and peas',/\b(beans?|lentils?|chickpeas?|edamame|peas|tofu)\b/i],['Whole grains',/\b(brown rice|whole[- ]wheat|bulgur|oats|quinoa|barley|whole[- ]grain)\b/i],['Nuts and seeds',/\b(walnuts?|almonds?|seeds?|pecans?|pistachios?)\b/i],['Fruit',/\b(apples?|berries|blueberries|oranges?|lemons?|limes?|avocados?|bananas?|kiwi|pineapple)\b/i]
+];
+function cuisineGroup(value){
+ const c=String(value||'').toLowerCase();
+ if(/mexic|latin|tex.mex/.test(c))return 'Mexican / Latin';
+ if(/japan|korea|china|chinese|thai|vietnam|asian/.test(c))return 'East / Southeast Asian';
+ if(/india|pakistan/.test(c))return 'South Asian';
+ if(/ital/.test(c))return 'Italian';
+ if(/mediterr|greek|middle east|leban|shawarma/.test(c))return 'Mediterranean / Middle Eastern';
+ if(/american|bbq|barbecue/.test(c))return 'American / barbecue';
+ if(/french|spanish|british|europe/.test(c))return 'Other European';
+ return c&&c!=='imported'?c.replace(/[- ]inspired$/,''):'';
+}
+function recipeDiversity(recipe){
+ const lines=recipe.ingredients||[],title=String(recipe.name||''),text=lines.join(' ');
+ const animal=diversityGroups.slice(0,7);
+ // Identify the main protein from the name, then ingredient order. Eggs and legumes count as a main only when no meat/fish is identified.
+ const first=groups=>groups.find(([,rx])=>rx.test(title))||lines.map(line=>groups.find(([,rx])=>rx.test(line))).find(Boolean);
+ const main=first(animal)||first(diversityGroups.slice(7));
+ return {protein:main?.[0]||'',cuisine:cuisineGroup(recipe.cuisine),plants:diversityPlants.filter(([,rx])=>rx.test(text)).map(([n])=>n)};
+}
+function diversityRank(candidate,others){
+ const d=recipeDiversity(candidate),other=others.map(recipeDiversity);
+ const proteins=new Set(other.map(x=>x.protein).filter(Boolean)),cuisines=new Set(other.map(x=>x.cuisine).filter(Boolean)),plants=new Set(other.flatMap(x=>x.plants));
+ const newProtein=Boolean(d.protein&&!proteins.has(d.protein)),newCuisine=Boolean(d.cuisine&&!cuisines.has(d.cuisine)),newPlants=d.plants.filter(p=>!plants.has(p));
+ const proteinRepeats=other.filter(x=>d.protein&&x.protein===d.protein).length,cuisineRepeats=other.filter(x=>d.cuisine&&x.cuisine===d.cuisine).length;
+ return {score:8*Number(newProtein)+5*Number(newCuisine)+2*newPlants.length-proteinRepeats*2-cuisineRepeats,protein:d.protein,cuisine:d.cuisine,newProtein,newCuisine,newPlants,proteinRepeats,cuisineRepeats};
+}
+function smartSaleEvidence(recipe,others){
+ // Only identify offer leads. A keyword or even unit match is not a full basket price.
+ const offers=matchedSales(recipe.ingredients||[]),used=new Set(matchedSales(others.flatMap(m=>m.ingredients||[])).map(o=>[o.store||'Tom Thumb',o.term,o.unit].join('|')));
+ const unique=[...new Map(offers.map(o=>[[o.store||'Tom Thumb',o.term,o.unit].join('|'),o])).entries()];
+ const fresh=unique.filter(([k])=>!used.has(k)).map(([,o])=>o);
+ const score=unique.length+fresh.length*0.5+fresh.reduce((sum,o)=>sum+(o.confidence==='verified'&&Number.isFinite(o.regular)&&o.regular>o.price?Math.min(1,(o.regular-o.price)/o.regular):0),0);
+ return {score,offers:unique.map(([,o])=>o),fresh};
+}
+function smartSwapCandidates(index){
+ const original=meals[index];if(!original)return [];
+ const others=meals.filter((_,i)=>i!==index);
+ const used=new Set(meals.map(m=>m.name.trim().toLowerCase()));
+ const base=weeklyNutrients(additions),old=mainDinnerNutrients(original),before=weeklyCoverage(base),beforeScore=coverageScore(before);
+ const available=[...new Map([...dinnerCatalog,...recipeLibrary.filter(r=>recipeCategory(r)==='dinner')].map(r=>[r.name.trim().toLowerCase(),r])).values()].filter(r=>!used.has(r.name.trim().toLowerCase())&&Array.isArray(r.ingredients)&&r.ingredients.length);
+ return available.map(recipe=>{
+   const main=mainDinnerNutrients(recipe);
+   const coverage=weeklyCoverage(base.map((v,i)=>Math.max(0,v-old[i]+main[i])));
+   const score=coverageScore(coverage);
+   const gaps=coverage.map((v,i)=>({name:nutrientTargets[i][0],gain:v-before[i],before:before[i]})).filter(x=>x.gain>0.05).sort((a,b)=>(b.gain*(1-b.before/100))-(a.gain*(1-a.before/100))).slice(0,3);
+   const nutrition=score+coverage.reduce((sum,v,i)=>sum+(v-before[i])*(1-before[i]/100),0)/nutrientTargets.length;
+   return {recipe,score,delta:score-beforeScore,nutrition,gaps,diversity:diversityRank(recipe,others),value:smartSaleEvidence(recipe,others),partial:!!recipe.imported||meals.some(m=>m.imported)||lunchSelection.some(i=>i>=builtInLunchCount)};
+ });
+}
+function chooseSmartSwaps(candidates){
+ const selected=new Set(),result=[];
+ const ranked=[
+  ['nutrition','Best nutrition', (a,b)=>b.nutrition-a.nutrition||b.diversity.score-a.diversity.score],
+  ['value','Best value', (a,b)=>b.value.score-a.value.score||b.nutrition-a.nutrition],
+  ['diversity','Best meal diversity', (a,b)=>b.diversity.score-a.diversity.score||b.nutrition-a.nutrition]
+ ];
+ // Keep the actual winner in each category, combining labels when it wins more than one.
+ for(const [key,label,compare] of ranked){
+   if(key==='value'&&!candidates.some(c=>c.value.offers.length)){result.push({key,label,unavailable:true});continue;}
+   const ordered=[...candidates].sort(compare);const winner=ordered[0];if(!winner)continue;
+   result.push({key,label,...winner});selected.add(winner.recipe.name);
+ }
+ return result;
+}
+let smartSwapSession=null;
+function swapMeal(i){
+ const currentMeal=meals[i];if(!currentMeal)return;
+ const candidates=smartSwapCandidates(i),choices=chooseSmartSwaps(candidates);
+ if(!choices.length){showToast('No unused dinner recipes available.');return;}
+ smartSwapSession={index:i,original:currentMeal,choices};
+ const m=document.getElementById('modal');
+ m.innerHTML='<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><span class="eyebrow">SMART DINNER SWAP</span><h3>Replace '+esc(currentMeal.name)+'</h3><p>Three checks against the rest of your week. Existing sides and healthy additions stay with this dinner.</p>'+choices.map((c,j)=>{
+   if(c.unavailable)return '<section class="smart-swap-card"><h4>Best value</h4><p>No current supported sale matches. No cheapest meal or dollar savings can be established.</p></section>';
+   const d=c.diversity;
+   const note=c.key==='nutrition'?(c.gaps.length?'Improves estimated coverage of '+c.gaps.map(x=>x.name).join(', ')+'.':'No measured nutrient gaps improved; highest ranked available alternative.'):c.key==='diversity'?[d.newProtein?'Adds '+d.protein+' as a new main protein':d.protein?d.protein+' already appears '+d.proteinRepeats+' time(s)':'Main protein not identified',d.newCuisine?'Adds '+d.cuisine+' cuisine':d.cuisine?d.cuisine+' already appears '+d.cuisineRepeats+' time(s)':'Cuisine not classified',d.newPlants.length?'Adds '+d.newPlants.join(', '):'No new tracked plant groups'].join(' · '):c.value.offers.length+' possible offer match(es): '+c.value.offers.map(o=>o.term+' ('+(o.store||'Tom Thumb')+')').join(', ')+'. Confirm exact product, units and checkout price; total cost unknown.';
+   return '<section class="smart-swap-card"><span class="eyebrow">'+esc(c.label)+'</span><div class="smart-swap-recipe">'+recipePhoto(c.recipe)+'<div><h4>'+esc(c.recipe.name)+'</h4><small>'+esc(c.recipe.cuisine||'')+' · '+esc(c.recipe.time||'')+'</small></div></div><p>'+esc(note)+'</p><p class="smart-swap-metrics">'+(c.partial?'Partial nutrient estimate':'Estimated weekly nutrition: '+esc(formatCoverage(c.score))+'/100 ('+(c.delta>=0?'+':'')+c.delta.toFixed(1)+')')+' · '+c.value.offers.length+' sale leads</p><button class="btn" onclick="applySmartSwap('+j+')">Choose this dinner</button></section>';
+ }).join('')+'<p class="note">Diversity estimates use main protein, cuisine family and ingredient-based plant groups. These are heuristic rankings, not allergy screening or verified basket savings. Review any planned leftover dependencies.</p><button class="btn outline" onclick="closeModal()">Keep current dinner</button></div></div>';
+ m.classList.remove('hide');
+}
+function applySmartSwap(choice){
+ const session=smartSwapSession,c=session?.choices[choice];if(!c||c.unavailable||meals[session.index]!==session.original){showToast('The plan changed. Open Swap again.');return;}
+ const i=session.index,old=meals[i],next=c.recipe;
+ if((eaten[i]||old.imported||/leftover|reserve|reserved/i.test([old.name,old.desc,...(old.steps||[])].join(' '))||/leftover|reserve|reserved/i.test([next.name,next.desc,...(next.ingredients||[])].join(' ')))&&!confirm('Replace this dinner? Check any leftover dependencies or meals already made before continuing.'))return;
+ const before=new Map(shoppingItems().map(row=>[row.key,row]));
+ const dateOffset=Array.from({length:7},(_,n)=>n).find(n=>shortDate.format(weekDate(weekStart,n))===old.date);
+ meals[i]={...next,ingredients:[...next.ingredients],sides:old.sides||[],day:old.day,date:old.date,...(Number.isInteger(dateOffset)?{scheduledOffset:dateOffset}:{})};
+ delete eaten[i];
+ const after=shoppingItems();
+ // A larger or changed grocery quantity must not remain marked purchased/owned.
+ for(const row of after){const previous=before.get(row.key);if(!previous||previous.label!==row.label){checked[row.key]=false;removedGroceries=removedGroceries.filter(k=>k!==row.key);}}
+ smartSwapSession=null;persistState();closeModal();render();showToast('Dinner replaced. Nutrition and groceries recalculated.');
 }
 function toggleLunch(i,v){lunchDone[i]=v;persistState()}
 const groceryStores = {
