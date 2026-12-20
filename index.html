@@ -1757,7 +1757,7 @@ function catalogView() {
         <ol>${recipe.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol>
       </details>`).join('')}</details>
     <details><summary>${allLunches.length} quick lunches · serves 3–4</summary>
-      ${allLunches.map(([name, method, time], i) => `<details><summary>${esc(name)} · ${time}</summary>
+      ${allLunches.map(([name, method, time], i) => `<details><summary>${esc(name)} · ${esc(time)}</summary>
         <p>${esc(method)}</p><ul>${lunchGroceries[i].map(line => `<li>${esc(line)}</li>`).join('')}</ul>
       </details>`).join('')}</details></div>`;
 }
