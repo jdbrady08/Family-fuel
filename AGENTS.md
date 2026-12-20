@@ -16,3 +16,5 @@ Use tabular numerals for costs and scores. Distinguish incomplete nutrition, mis
 For setup, preserve market selection, existing data and explicit email consent. Never precheck email subscriptions or upload household contents to public GitHub.
 Verify mobile navigation and onboarding, shopping check/uncheck, preferences and email consent on small and large WebKit viewports. Capture screenshots and inspect them; do not claim visual approval from source-only tests.
 Do not remove functionality simply to reduce visual clutter. Do not change the live recipe-import backend or email delivery tasks in a visual-only change.
+
+Use US customary cooking and shopping measurements throughout Family Fuel: pounds, ounces, cups, tablespoons, teaspoons and Fahrenheit. Preserve original metric quantities internally for nutrition, inventory and price calculations. Do not guess mass-to-volume conversions without ingredient-specific data. Keep standard nutrition-label units for nutrient amounts. Apply the same customary-unit preference to future recipe writing and weekly menu/email presentation.
