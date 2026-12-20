@@ -1,6 +1,7 @@
 """Read public Recipe JSON-LD and return a review draft for Family Fuel."""
 import http.client
 import hashlib
+import secrets
 import time
 import ipaddress
 import json
@@ -432,6 +433,51 @@ def sync_result(payload, address):
     rows = sync_sql("UPDATE public.household_sync SET sealed=$2, revision=revision+1, updated_at=now() WHERE auth_digest=$1 AND revision=$3::integer RETURNING revision", [digest, sealed, str(version)])
     return (200, {"revision": int(rows[0]["revision"])}) if rows else (409, {"error": "Another device changed the household. Review before replacing."})
 
+# Mailing preferences are separate from encrypted household contents.
+# Only the scheduled delivery worker may read recipient rows (via the database).
+EMAIL_MARKETS = {"trophy-club", "64119", "20121"}
+EMAIL_SLOTS = threading.BoundedSemaphore(2)
+
+def email_result(payload, address):
+    if not isinstance(payload, dict):
+        return 400, {"error": "Invalid subscription request."}
+    action = payload.get("action")
+    if action == "subscribe":
+        email = payload.get("email")
+        market = payload.get("market")
+        if (payload.get("consent") is not True or not isinstance(email, str)
+                or len(email) > 254 or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_\x60{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+", email)
+                or market not in EMAIL_MARKETS):
+            return 400, {"error": "Enter a valid email, supported market and opt-in."}
+        if not sync_allow("email:" + address, True):
+            return 429, {"error": "Too many requests. Try again later."}
+        email = email.lower()
+        token = secrets.token_hex(32)
+        # No address-existence disclosure, no changing an active recipient's market.
+        # A previously unsubscribed address requires a new confirmation.
+        sync_sql("""INSERT INTO public.weekly_email_subscribers (email,market,token)
+          SELECT $1,$2,$3 WHERE (SELECT count(*) FROM public.weekly_email_subscribers)<60
+          ON CONFLICT (email) DO UPDATE SET market=EXCLUDED.market,token=EXCLUDED.token,
+          status='pending', requested_at=now(), confirmation_claimed_at=NULL, confirmed_at=NULL
+          WHERE weekly_email_subscribers.status='unsubscribed'
+          OR (weekly_email_subscribers.status='pending' AND weekly_email_subscribers.requested_at<now()-interval '7 days')
+          RETURNING id""", [email,market,token])
+        return 202, {"status": "requested", "message": "If this address can be enrolled, a confirmation email will be queued. Existing active subscriptions remain unchanged."}
+    if action not in ("confirm", "unsubscribe"):
+        return 400, {"error": "Invalid subscription action."}
+    token = payload.get("token")
+    if not isinstance(token,str) or not re.fullmatch(r"[0-9a-f]{64}",token):
+        return 400, {"error":"Invalid email link."}
+    if not sync_allow("email-link:"+address,False):
+        return 429, {"error":"Too many requests. Try again later."}
+    if action == "confirm":
+        rows = sync_sql("""UPDATE public.weekly_email_subscribers SET status='active',confirmed_at=COALESCE(confirmed_at,now())
+          WHERE token=$1 AND (status='active' OR (status='pending' AND requested_at>now()-interval '7 days'))
+          RETURNING market""",[token])
+        return (200,{"status":"active","market":rows[0]["market"]}) if rows else (404,{"error":"Confirmation link expired or invalid. Request a new one."})
+    rows = sync_sql("UPDATE public.weekly_email_subscribers SET status='unsubscribed' WHERE token=$1 RETURNING id",[token])
+    return (200,{"status":"unsubscribed"}) if rows else (404,{"error":"Email link invalid."})
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Submitted URLs are never placed in request logs.
@@ -456,9 +502,31 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"status": "ok"}) if self.path == "/health" else self.reply(404, {"error": "Not found."})
 
     def do_OPTIONS(self):
-        self.reply(204 if self.path in ("/import", "/sync") and self.headers.get("Origin") == SITE_ORIGIN else 403)
+        self.reply(204 if self.path in ("/import", "/sync", "/email-subscription") and self.headers.get("Origin") == SITE_ORIGIN else 403)
 
     def do_POST(self):
+        if self.path == "/email-subscription":
+            if self.headers.get("Origin") != SITE_ORIGIN:
+                self.reply(403, {"error": "Open Family Fuel to manage email."})
+                return
+            if not EMAIL_SLOTS.acquire(blocking=False):
+                self.reply(429, {"error": "Email setup is busy. Try again."})
+                return
+            try:
+                self.connection.settimeout(15)
+                size = int(self.headers.get("Content-Length","0"))
+                if not 0<size<=4096:
+                    self.reply(413, {"error":"Invalid request size."})
+                    return
+                status, body = email_result(json.loads(self.rfile.read(size)), self.client_address[0])
+                self.reply(status,body)
+            except (ValueError,UnicodeError):
+                self.reply(400,{"error":"Invalid request."})
+            except Exception:
+                self.reply(503,{"error":"Email setup temporarily unavailable."})
+            finally:
+                EMAIL_SLOTS.release()
+            return
         if self.path == "/sync":
             if self.headers.get("Origin") != SITE_ORIGIN:
                 self.reply(403, {"error": "Open Family Fuel to sync."})
