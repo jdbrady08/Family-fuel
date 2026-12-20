@@ -18,6 +18,9 @@ img[hidden]{display:none!important}
 .rec select,.shopitem select{display:block;max-width:100%;font:inherit;padding:6px;margin:6px 0;border:1px solid var(--line);border-radius:8px}
 .lunch-nutrition{margin-top:10px;font-size:13px}.lunch-nutrition td{text-align:right}.lunch-nutrition p{font-size:12px}
 .household-form{display:grid;gap:12px}.household-form label{display:grid;gap:5px;font-weight:600}.household-form input:not([type=checkbox]){width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:9px;background:white}.household-form p{margin:0;color:var(--muted)}.household-form input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}.household-form button{min-height:44px}
+/* Weekly planning refresh */
+body{background:#f6f4ed}.shell{max-width:1060px}.top{margin-bottom:10px}.tabs{margin:10px 0 14px}.panel h3,.weekly-review h3{font:700 24px/1.15 Georgia;margin:7px 0 10px}.btn{min-height:44px}.app-tools{margin:8px 0 14px;color:var(--muted);font-size:13px}.app-tools>summary{cursor:pointer;padding:7px}.home-overview{background:#e5ecdf;border:1px solid #d1ddcb;border-radius:22px;padding:22px;margin-bottom:16px}.home-overview h2{font:700 29px/1.1 Georgia;margin:7px 0}.home-overview p{margin:0;color:var(--muted)}.home-tiles,.review-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}.home-tiles>*,.review-stats>div{display:grid;gap:4px;text-align:left;border:1px solid #d6e0cf;background:#fffdf8;border-radius:13px;padding:12px;color:var(--ink);min-width:0}.home-tiles strong,.review-stats strong{font:700 25px Georgia}.home-tiles span,.review-stats small{font-size:12px;line-height:1.25;color:var(--muted)}.home-quick,.review-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.weekly-review{border:1px solid #c8d8c3;border-left:5px solid var(--green);margin:0 0 20px}.weekly-review>small{color:var(--muted)}.draft-details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px;scroll-margin-top:15px}.draft-details summary,.home-fold summary{font-weight:650;cursor:pointer;padding:10px 0}.draft-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.draft-recipe{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}.draft-recipe img{width:100%;height:132px;object-fit:cover;display:block}.draft-recipe-body{padding:13px}.draft-recipe h4{font:700 19px Georgia;margin:4px 0}.draft-recipe p{font-size:13px;margin:6px 0;color:var(--muted)}.draft-recipe ul,.draft-recipe ol,.draft-details ul{padding-left:22px}.draft-recipe li,.draft-details li{margin-bottom:6px}.deal-note{font-weight:600}.draft-lunches>details{border-bottom:1px solid var(--line)}.preview-nutrient{display:grid;grid-template-columns:120px 1fr 55px;gap:8px;align-items:center;font-size:12px;margin:10px 0}.preview-nutrient progress{width:100%;accent-color:var(--green)}.home-fold{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:6px 15px;margin:12px 0}.home-fold .panel{box-shadow:none;border:0;padding:8px 0}.bottomnav button.active{color:var(--green);font-weight:750}.bottomnav button{min-height:44px}.meal .meal-foot{font-size:13px}
+@media(max-width:650px){.shell{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:105px}.tabs{display:none}.top{margin-bottom:12px}.home-overview{padding:16px}.home-overview h2{font-size:25px}.home-tiles>*,.review-stats>div{padding:9px}.home-tiles strong,.review-stats strong{font-size:22px}.review-actions .btn{flex:1}.draft-grid{grid-template-columns:1fr}.draft-recipe img{height:150px}.bottomnav button{min-width:44px}.home-quick .btn{flex:1}.panel{padding:15px}.meal img{height:180px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -26,9 +29,9 @@ img[hidden]{display:none!important}
 <meta name="apple-mobile-web-app-title" content="Family Fuel">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 </head><body><div class="shell"><header class="top"><div class="brand"><div class="mark">✳</div><div><h1>Family Fuel</h1><small>Eat well. Grow well. Enjoy the table.</small></div></div><div class="week">WEEK OF<br><strong id="weekLabel"></strong></div></header>
-<section class="hero"><div><div class="eyebrow">Your family table, thoughtfully planned</div><h2>Good food, big nourishment.</h2><p>A colorful week built around seafood, plants, whole grains and deeply satisfying flavors. Tailored to your household and your local grocery stores.</p></div></section>
+
 <nav class="tabs" id="tabs"><button class="tab active" data-view="menu">This week</button><button class="tab" data-view="coach">Nutrient coach</button><button class="tab" data-view="recipes">Recipes</button><button class="tab" data-view="shopping">Shopping list</button><button class="tab" data-view="history">History</button></nav>
-<div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="btn light" onclick="saveWeek()">Save changes</button><button class="btn outline" onclick="showInstallHelp()">Add to Home Screen</button><button class="btn light" onclick="exportShopping()">Export groceries</button><button class="btn outline" onclick="resetWeek()">Reset plan</button><span id="saveStatus" style="font-size:12px;color:var(--muted);margin-left:auto">Changes save on this device</span></div><main id="main"></main></div><nav class="bottomnav"><button data-view="menu"><b>▦</b>Menu</button><button data-view="coach"><b>◉</b>Nutrition</button><button data-view="recipes"><b>♨</b>Recipes</button><button data-view="shopping"><b>✓</b>Groceries</button><button data-view="history"><b>◷</b>History</button></nav><div id="modal" class="hide"></div><div id="toast" class="toast hide"></div>
+<details class="app-tools"><summary>App tools</summary><div class="panel" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><button class="btn light" onclick="saveWeek()">Save changes</button><button class="btn outline" onclick="showInstallHelp()">Add to Home Screen</button><button class="btn light" onclick="exportShopping()">Export groceries</button><button class="btn outline" onclick="resetWeek()">Reset plan</button><span id="saveStatus" style="font-size:12px;color:var(--muted);margin-left:auto">Changes save on this device</span></div></details><main id="main"></main></div><nav class="bottomnav"><button data-view="menu"><b>▦</b>Menu</button><button data-view="coach"><b>◉</b>Nutrition</button><button data-view="recipes"><b>♨</b>Recipes</button><button data-view="shopping"><b>✓</b>Groceries</button><button data-view="history"><b>◷</b>History</button></nav><div id="modal" class="hide"></div><div id="toast" class="toast hide"></div>
 <script>
 const meals=[
 {day:'MON',date:'Nov 16',name:'Miso-glazed salmon bowls',cuisine:'JAPANESE-INSPIRED',time:'35 min',img:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900',desc:'Salmon, brown rice, edamame, cucumber, avocado and quick-pickled carrot.',tags:['Omega-3','Fiber','Vitamin D'],cost:'$4.10 / serving',ingredients:['2.5 lb salmon','4 cups dry brown rice','2 cups shelled edamame','2 cucumbers','3 carrots','2 avocados','white miso, honey, rice vinegar, tamari'],steps:['Cook rice according to package directions.','Whisk ⅓ cup miso, 3 tbsp honey and 2 tbsp tamari. Brush over salmon.','Roast salmon at 425°F for 12–15 minutes, until it flakes and reaches 145°F.','Quick-pickle shaved carrot in rice vinegar, a pinch of salt and sugar for 15 minutes.','Serve salmon over rice with edamame, cucumber, avocado and pickled carrot.']},
@@ -943,8 +946,8 @@ function draftWeek(week, previousMeals, previousLunches) {
   const queued = queuedImports().slice(0, dinnerSlots());
   const queuedNames = new Set(queued.map(recipe => recipe.name));
   const candidates = [...new Map([...dinnerCatalog, ...recipeLibrary.filter(r=>recipeCategory(r)==='dinner' && !r.queueKey)].map(r=>[r.name,r])).values()].filter(recipe => !queuedNames.has(recipe.name))
-    .map(recipe => ({recipe, nutrients: dinnerNutrients(recipe), fresh: !previous.has(recipe.name)}));
-  const comparable = [...weekHistory, snapshotWeek()].filter(record => !record.importedWithUnknowns);
+    .map(recipe => ({recipe, nutrients: dinnerNutrients(recipe,-1,[]), fresh: !previous.has(recipe.name)}));
+  const comparable = [...weekHistory, ...(localStorage.getItem(STORAGE_KEY)?[snapshotWeek()]:[])].filter(record => !record.importedWithUnknowns);
   const priorities = recurringGaps(comparable);
   const selected = [...queued];
   const lunchTotals = lunchSelection.map(i => estimateNutrients(lunchPortions[i]));
@@ -1037,24 +1040,38 @@ function refreshWeeklyDraft(now = new Date()) {
   return true;
 }
 
+function draftCoverage(plan){
+  const dinners=plan.meals.map(m=>dinnerNutrients(m,-1,[]));
+  const lunches=plan.lunchSelection.map(i=>estimateNutrients(lunchPortions[i]));
+  return weeklyCoverage(nutrientTargets.map((_,axis)=>dinners.reduce((sum,n)=>sum+n[axis],0)+lunches.reduce((sum,n)=>sum+n[axis]*lunchCount()/familyCount(),0)));
+}
+function draftRecipeCard(m){
+ const matches=matchedSales(m.ingredients);
+ return '<article class="draft-recipe">'+recipePhoto(m)+'<div class="draft-recipe-body"><span class="eyebrow">'+esc(m.day)+' · '+esc(m.date)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.time)+' · '+esc(m.cuisine)+'</p><p>'+esc(m.desc)+'</p>'+(matches.length?'<p class="deal-note">Possible sale match: '+esc(matches.map(o=>o.term).join(', '))+'</p>':'')+'<details><summary>Ingredients &amp; recipe</summary><ul>'+householdLines(m.ingredients,familyCount()/7).map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>'+(m.steps?.length?'<ol>'+m.steps.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ol>':'<p>See recipe source after starting the plan.</p>')+'</details></div></article>';
+}
 function weeklyDraftView() {
   if (!weeklyDraft) return '';
-  return `<section class="panel" style="margin-top:16px">
-    <h3>New plan for ${weekLabel(weeklyDraft.week)}</h3>
-    <p>${weeklyDraft.meals.length} dinners and ${weeklyDraft.lunchSelection.length} quick lunches · ${weeklyDraft.published?'Nutrition estimates incomplete · prices unverified':`projected score <strong>${esc(formatCoverage(weeklyDraft.score))} / 100</strong>`}</p>
-    ${weeklyDraft.priorities.length ? `<p>Prioritized from recent weeks · ${weeklyDraft.priorities.map(({i}) => nutrientTargets[i][0]).join(', ')}</p>` : ''}
-    ${weeklyDraft.importKeys.length ? `<p>${weeklyDraft.importKeys.length} saved import${weeklyDraft.importKeys.length === 1 ? '' : 's'} in this draft.</p>` : ''}
-    <details><summary>Preview meals</summary><h4>Dinners</h4><ol>
-      ${weeklyDraft.meals.map(meal => `<li>${esc(meal.name)}${matchedSales(meal.ingredients).length?' · Sale match: '+esc(matchedSales(meal.ingredients).map(o=>o.term).join(', ')):''}</li>`).join('')}
-    </ol><h4>Lunches</h4><ul>
-      ${weeklyDraft.lunchSelection.map(i => `<li>${esc(allLunches[i][0])}</li>`).join('')}
-    </ul></details><p>Starting this plan saves the outgoing week’s nutrient scores in History and starts a new checklist.</p>
-    <button class="btn" onclick="startWeeklyPlan()">Start this plan</button>
+  const plan=weeklyDraft, coverage=draftCoverage(plan), groceries=shoppingItems(plan);
+  const partial=plan.published||plan.meals.some(m=>m.imported);
+  const matched=groceries.filter(g=>matchedSales([g.name]).length).length;
+  return `<section class="panel weekly-review" id="weekly-review">
+    <span class="eyebrow">YOUR NEXT WEEK · READY TO REVIEW</span><h3>${weekLabel(plan.week)}</h3>
+    <p>Prepared automatically for your household. Your current plan stays untouched until you start this one.</p>
+    <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
+    <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button></div>
+    <small>${matched} possible sale matches · total cost unknown · check package sizes and coupons.</small>
+    <details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
+      <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
+      <h4>Quick lunches · serves ${lunchCount()}</h4><div class="draft-lunches">${plan.lunchSelection.map(i=>{const l=allLunches[i];return '<details><summary>'+esc(l[0])+' · '+esc(l[2])+'</summary><p>'+esc(l[1])+'</p><ul>'+householdLines(lunchGroceries[i]||[],lunchCount()/4).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>'}).join('')||'<p>No lunches planned.</p>'}</div>
+      <details><summary>Estimated nutrition · ${partial?'Incomplete estimates':esc(formatCoverage(coverageScore(coverage)))+' / 100'}</summary><p>These planned meals only, averaged across household attendance and compared with seven days of adult label Daily Values. Missing ingredient data and other meals are excluded; not individual targets.</p>${coverage.map((v,i)=>'<div class="preview-nutrient"><span>'+esc(nutrientTargets[i][0])+'</span><progress max="100" value="'+v+'"></progress><span>'+esc(formatCoverage(v))+'%</span></div>').join('')}</details>
+      <details><summary>Consolidated groceries · ${groceries.length} items</summary><p>Preview only; the editable checklist becomes available after starting the plan. Costs unknown unless separately confirmed.</p><ul>${groceries.map(g=>'<li>'+esc(g.label)+(matchedSales([g.name]).length?' <small>· possible sale match</small>':'')+'</li>').join('')}</ul></details>
+      ${plan.priorities.length?'<p>Recent nutrient priorities: '+esc(plan.priorities.map(({i})=>nutrientTargets[i][0]).join(', '))+'</p>':''}
+    </details>
   </section>`;
 }
-
 function startWeeklyPlan() {
-  if (!weeklyDraft || !household.configured || (localStorage.getItem(STORAGE_KEY) && !savePastWeek())) return;
+  if (!weeklyDraft || !household.configured) return;
+  if(localStorage.getItem(STORAGE_KEY)&&(!confirm('Start the new week? Your current plan will be saved in History and the new grocery checklist will start fresh.')||!savePastWeek()))return;
   scheduledImports.push(...weeklyDraft.importKeys);
   weekStart = weeklyDraft.week;
   meals.splice(0, meals.length, ...weeklyDraft.meals);
@@ -1074,7 +1091,14 @@ function startWeeklyPlan() {
 
 function saveWeek(){if(!household.configured||!localStorage.getItem(STORAGE_KEY)){showToast('Set up your household and start a plan first.');return;}persistState();showToast('Family Fuel changes saved on this device.')}
 function resetWeek(){if(!confirm('Clear this saved plan and its checkmarks from this device?'))return;localStorage.removeItem(STORAGE_KEY);location.reload()}
-function menuView(){return `${householdPanel()}${saleBoard()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>${meals.length} flavor-forward dinners · serves ${familyCount()} · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>`}
+function homeOverview(){
+ const items=shoppingItems().filter(i=>!i.removed),done=items.filter(i=>i.done).length;
+ const completed=Object.values(eaten).filter(Boolean).length+Object.values(lunchDone).filter(Boolean).length;
+ const total=meals.length+lunchSelection.length;
+ return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions)))))+'</strong><span>Nutrition score /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shop this plan</button><button class="btn outline" onclick="openHousehold()">Household settings</button></div></section>';
+}
+function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'</details>';}
+function menuView(){return `${homeOverview()}${weeklyDraftView()}<div class="section-head"><div><h3>Dinner, handled.</h3><p>${meals.length} flavor-forward dinners · serves ${familyCount()} · tap a recipe or edit a meal</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal">${recipePhoto(m)}<div class="meal-body"><div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(m.desc)}</p><div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn light" onclick="openEditor(${i})">Edit</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</div></article>`).join('')}</div><div class="section-head"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch">${l[3]?`<img src="${l[3]}" alt="" loading="lazy">`: ''}<div style="flex:1"><h4>${l[0]}</h4><p>${l[1]}</p><small style="color:var(--green)">${l[2]} · quick assembly</small>${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.desc)}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function saveMealEdit(i){let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);closeModal();persistState();render();showToast('Meal updated.')}
@@ -1154,16 +1178,18 @@ function defaultGroceryStore(term) {
     ? 'tomthumb' : 'walmart';
 }
 
-function shoppingItems() {
+function shoppingItems(plan = null) {
+  const planMeals=plan?plan.meals:meals, planLunches=plan?plan.lunchSelection:lunchSelection, planAdditions=plan?[]:additions;
+  const planAssignments=plan?{}:groceryAssignments, planChecked=plan?{}:checked, planRemoved=plan?[]:removedGroceries;
   const groups = [
-    ...meals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,familyCount()/7)})),
-    ...meals.flatMap((meal, i) => mealSides(meal).map(({side, portions}) => ({
+    ...planMeals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,familyCount()/7)})),
+    ...planMeals.flatMap((meal, i) => mealSides(meal).map(({side, portions}) => ({
       id: 'side-' + i + '-' + side.id, name: meal.name + ' · ' + side.name,
       items: [side.grocery],
       sideQuantity: {id: side.id, portions, portion: side.portion},
     }))),
-    ...lunchSelection.map(i => ({id: 'meal-5', name: allLunches[i][0], items: householdLines(lunchGroceries[i],lunchCount()/4)})),
-    ...additions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:familyCount()/7)})),
+    ...planLunches.map(i => ({id: 'meal-5', name: allLunches[i][0], items: householdLines(lunchGroceries[i],lunchCount()/4)})),
+    ...planAdditions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:familyCount()/7)})),
   ];
   const combined = new Map();
   for (const group of groups) {
@@ -1197,8 +1223,8 @@ function shoppingItems() {
       } else if (!group.sideQuantity) {
         item.unspecified = true;
       }
-      if (groceryAssignments[oldRow]) item.previousStores.add(groceryAssignments[oldRow]);
-      item.previouslyDone &&= checked[oldRow] ?? Boolean(checked[legacyKey]);
+      if (planAssignments[oldRow]) item.previousStores.add(planAssignments[oldRow]);
+      item.previouslyDone &&= planChecked[oldRow] ?? Boolean(planChecked[legacyKey]);
     }
   }
 
@@ -1216,10 +1242,10 @@ function shoppingItems() {
       label: (item.original.length === 1 ? item.original[0] :
         item.name + (quantity ? ' — ' + quantity + quantityNote : '')) +
         (item.sideQuantities.size ? ' · ' + [...item.sideQuantities.values()].map(side => side.portions + ' side portions of ' + side.portion).join(' + ') : ''),
-      store: groceryAssignments[item.key] || (item.previousStores.size === 1
+      store: planAssignments[item.key] || (item.previousStores.size === 1
         ? [...item.previousStores][0] : defaultGroceryStore(item.name)),
-      done: checked[item.key] ?? item.previouslyDone,
-      removed: removedGroceries.includes(item.key),
+      done: planChecked[item.key] ?? item.previouslyDone,
+      removed: planRemoved.includes(item.key),
     };
   });
 }
@@ -1361,7 +1387,7 @@ function restoreDismissedRecs() {
   render();
 }
 function markEaten(i){eaten[i]=!eaten[i];persistState();showToast(eaten[i]?'Marked as eaten':'Eaten status removed');closeModal();render()}
-function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():!localStorage.getItem(STORAGE_KEY)?householdPanel()+saleBoard()+weeklyDraftView():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
+function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():!localStorage.getItem(STORAGE_KEY)?weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
 const HISTORY_KEY = 'familyFuel.history.v1';
 const LIBRARY_KEY = 'familyFuel.recipes.v1';
 let weekHistory = readCollection(HISTORY_KEY);
