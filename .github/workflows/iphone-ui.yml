@@ -39,6 +39,10 @@ jobs:
               await page.getByRole('button',{name:'Not now',exact:true}).click();
               await page.getByRole('button',{name:'Start this plan',exact:true}).click();
               await page.getByRole('heading',{name:'Your dinner schedule',exact:true}).waitFor();
+              await page.getByText('Seasonal & upcoming holidays',{exact:true}).click();
+              await page.locator('.season-panel h3').first().waitFor();
+              assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2),false,model+' season layout overflow');
+              await page.getByText('Seasonal & upcoming holidays',{exact:true}).click();
               assert.equal(await page.locator('.agenda-row').count(),5);
               assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2),false,model+' agenda overflow');
               await page.getByRole('button',{name:'Copy weekly menu',exact:true}).waitFor();
