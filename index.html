@@ -56,6 +56,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 .agenda-panel{margin:16px 0}.agenda-feature{display:grid;grid-template-columns:minmax(85px,35%) minmax(0,1fr);gap:14px;padding:12px;background:#edf1e8;border:1px solid var(--line);border-radius:14px;margin:10px 0 14px}.agenda-feature-image .editorial-media{aspect-ratio:1;border-radius:10px}.agenda-feature h4{font:700 20px/1.2 Georgia;margin:4px 0;overflow-wrap:anywhere}.agenda-feature small{color:var(--muted)}.agenda-feature-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:7px}.agenda-feature-actions .btn,.agenda-feature-actions .link{min-height:44px}.agenda-list{border-top:1px solid var(--line)}.agenda-row{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:62px;border-bottom:1px solid var(--line);padding:7px 0}.agenda-day strong,.agenda-day small,.agenda-name small{display:block}.agenda-day strong{font-size:12px;color:var(--green)}.agenda-day small,.agenda-name small{font-size:11px;color:var(--muted)}.agenda-name{border:0;background:none;color:var(--ink);text-align:left;min-height:44px;padding:4px 0;font:inherit;font-weight:650;overflow-wrap:anywhere;cursor:pointer}.agenda-row .btn{min-height:44px;padding:8px 12px}.agenda-lunch-summary,.agenda-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.agenda-lunch-summary .link{min-height:44px}.agenda-actions .btn{flex:1;min-height:44px}.lunch-media{width:88px;flex-shrink:0}.lunch-media .editorial-media{border-radius:10px;aspect-ratio:1}.lunch-media .editorial-placeholder svg{width:44px;height:44px}.lunch-media .editorial-placeholder span{font-size:8px}.lunch-media .photo-credit{line-height:1.3}.meal[id],#weekly-lunches{scroll-margin-top:16px}.agenda-name:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:365px){.agenda-row{grid-template-columns:48px minmax(0,1fr) auto;gap:6px}.agenda-row .btn{padding:7px 9px}.agenda-feature{gap:9px;padding:9px}.agenda-feature h4{font-size:17px}.lunch-media{width:64px}.agenda-feature-actions{gap:3px}}
 .leftover-panel{margin:12px 0}.leftover-panel>p,.leftover-row p{font-size:14px;color:var(--muted)}.leftover-row{border-top:1px solid var(--line);padding:13px 0}.leftover-row h4{font:700 18px/1.2 Georgia;margin:5px 0}.leftover-row p{margin:6px 0}.leftover-row small{color:var(--muted);font-size:12px}.leftover-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.leftover-actions .btn{min-height:44px}.leftover-note{background:var(--sage);border-radius:9px;padding:9px;font-size:13px!important;overflow-wrap:anywhere;color:var(--ink)!important}.leftover-panel summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:650}.leftover-panel a{color:var(--green)}
+.package-row{padding:12px 0;border-top:1px solid var(--line)}.package-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.package-heading small,.package-row p{color:var(--muted);font-size:13px;margin:4px 0}.package-row progress{width:100%;height:10px;accent-color:var(--green)}.package-panel{min-width:0;overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -3317,6 +3318,30 @@ function pruneLeftovers(){
   leftoverLinks=leftoverLinks.filter(x=>keys.has(x.signature));
  }
 }
+function improvePackageLunches(plan,previousLunchNames=[]){
+ if(plan.published||plan.researched||!plan.lunchSelection.length)return plan;
+ const base=packageData(plan);if(!base.length)return plan;
+ const nutrition=nutritionData(plan),groups=p=>[...p.meals,...p.lunchSelection.map(tasteLunch)].map(recipeDiversity),current=groups(plan);
+ const plants=new Set(current.flatMap(x=>x.plants)),proteins=new Set(current.map(x=>x.protein).filter(Boolean));
+ const sale=p=>p.lunchSelection.reduce((n,id)=>n+saleValue(lunchGroceries[id]),0),baseSale=sale(plan),pairs=leftoverSuggestions(plan).length;
+ const stock=shoppingItems(plan).filter(x=>x.inventoryCovered).length;
+ let best=null,bestGain=.05;
+ // Only compare candidates sharing a modeled package ingredient. One optional lunch substitution per draft.
+ const keys=new Set(base.map(x=>x.key));
+ for(let slot=0;slot<plan.lunchSelection.length;slot++){
+  const old=plan.lunchSelection[slot],weight=tasteWeight('lunch',tasteLunch(old),plan.week,previousLunchNames);
+  for(const id of quickLunchIds){
+   if(plan.lunchSelection.includes(id)||tasteDislikes(tasteLunch(id)).length||tasteWeight('lunch',tasteLunch(id),plan.week,previousLunchNames)<weight||!lunchGroceries[id].some(x=>keys.has(stockIngredientKey(groceryIngredient(x).name))))continue;
+   const p={...plan,lunchSelection:plan.lunchSelection.map((x,i)=>i===slot?id:x)};
+   const gain=packageDelta(base,packageData(p));if(gain===null||gain<=bestGain)continue;
+   if(nutritionData(p).score+1e-9<nutrition.score||sale(p)+1e-9<baseSale||leftoverSuggestions(p).length<pairs||shoppingItems(p).filter(x=>x.inventoryCovered).length<stock)continue;
+   const v=groups(p),ps=new Set(v.flatMap(x=>x.plants)),pr=new Set(v.map(x=>x.protein).filter(Boolean));
+   if([...plants].some(x=>!ps.has(x))||[...proteins].some(x=>!pr.has(x)))continue;
+   best=p;bestGain=gain;
+  }
+ }
+ return best?{...best,score:nutritionData(best).score,packageImproved:true}:plan;
+}
 function improveLeftoverLunches(plan,previousLunchNames=[]){
  const ls=plan.lunchSelection;if(!ls.length||plan.published||plan.researched)return plan;
  let best={...plan,lunchSelection:[...ls]};
@@ -3346,7 +3371,7 @@ function improveLeftoverLunches(plan,previousLunchNames=[]){
   if(!next)break;
   best=next;count=nextCount;
  }
- return {...best,score:nutritionRank(best),pairingImprovements:count-leftoverSuggestions(plan).length};
+ return improvePackageLunches({...best,score:nutritionRank(best),pairingImprovements:count-leftoverSuggestions(plan).length},previousLunchNames);
 }
 function draftWeek(week, previousMeals, previousLunches) {
   const research=researchDraft(week);if(research)return research;
@@ -3487,7 +3512,7 @@ function weeklyDraftView() {
     <p>${plan.researched?'From the published weekly email menu, with quantities adapted for your household.':'Prepared automatically for your household.'} Your current plan stays untouched until you start this one.</p>${researchPlan?.week===plan.week&&researchPlan.market===emailMarket()&&dinnerSlots()===5&&lunchSlots()===4?`<button class="link" onclick="switchResearchDraft()">${plan.researched?'Use personalized recipe-library draft instead':'Use published email menu instead'}</button>`:''}
     <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
     <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button><button class="link" onclick="copyWeeklyMenu(true)">Copy proposed menu</button></div>
-    ${tasteDraftNotes(plan)}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
+    ${tasteDraftNotes(plan)}${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
     <details class="draft-details"><summary>How this menu works together</summary>${nutritionStory(nutritionData(plan),false)}</details><details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
       <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
       <h4>Quick lunches · serves ${lunchCount()}</h4><div class="draft-lunches">${plan.lunchSelection.map(i=>{const l=allLunches[i];return '<details><summary>'+esc(l[0])+' · '+esc(l[2])+'</summary><p>'+esc(usMeasures(l[1]))+'</p><ul>'+householdLines(lunchGroceries[i]||[],lunchCount()/4).map(x=>'<li>'+esc(usMeasures(x))+'</li>').join('')+'</ul></details>'}).join('')||'<p>No lunches planned.</p>'}</div>
@@ -3930,6 +3955,57 @@ const priceUnits={...stockUnits,can:['can',1],bag:['bag',1],head:['head',1],bunc
 function priceMarket(){return localTexas()?'trophy-club':(household.zip||'unspecified')+'|'+preferredStores().slice().sort().join('|');}
 function priceValid(q){return q&&typeof q.market==='string'&&typeof q.store==='string'&&typeof q.key==='string'&&typeof q.product==='string'&&q.product.trim().length>0&&q.product.length<=180&&Number.isInteger(q.cents)&&q.cents>0&&q.cents<=10000000&&Number.isFinite(q.size)&&q.size>0&&q.size<=1e7&&Object.hasOwn(priceUnits,q.unit)&&['package','weight','line'].includes(q.mode)&&(q.mode!=='weight'||priceUnits[q.unit][0]==='mass')&&(q.mode!=='line'||typeof q.requirement==='string'&&q.requirement.length>0&&q.requirement.length<=2000&&q.maxPacks===null)&&(q.maxPacks===null||Number.isInteger(q.maxPacks)&&q.maxPacks>0&&q.maxPacks<=100000)&&q.from&&q.until&&stockDateValid(q.from)&&stockDateValid(q.until)&&q.from<=q.until&&['confirmed','advertised'].includes(q.confidence)&&typeof q.note==='string'&&q.note.length<=300;}
 let priceBook=readCollection(PRICE_KEY).filter(priceValid);
+// Package sizes are planning assumptions or household-confirmed label sizes, never invented retailer prices.
+const PACKAGE_KEY='familyFuel.packageSizes.v1';
+const packageDefaults={'cheddar cheese':8,'mozzarella':8,'plain Greek yogurt':32,'plain greek yogurt':32,'plain yogurt':32,'dry whole-wheat pasta':16,'dry brown rice':16,'rolled oats':18,'frozen green peas':16,'shelled edamame':12,'spinach':5,'hummus':10,'red cabbage':32};
+function packageValid(x){return x&&typeof x.market==='string'&&typeof x.store==='string'&&typeof x.key==='string'&&Number.isFinite(x.oz)&&x.oz>0&&x.oz<=1600;}
+let packageSizes=readCollection(PACKAGE_KEY).filter(packageValid);
+function packageForecast(rows=shoppingItems(),date=chosenPriceDate(),market=priceMarket(),profiles=packageSizes,quotes=priceBook,stores=groceryStores){
+ return rows.filter(r=>!r.removed&&!r.inventoryCovered).flatMap(row=>{
+  const need=priceDemand(row,'oz');if(need===null)return [];
+  const store=stores[row.store]?.name;if(!store)return [];
+  const custom=profiles.find(x=>x.market===market&&x.store===store&&x.key===row.key);
+  const known=quotes.filter(q=>q.store===store&&q.market===market&&q.key===row.key&&q.confidence==='confirmed'&&q.mode==='package'&&priceUnits[q.unit]?.[0]==='mass').map(q=>quoteCost(row,q,date,market)).filter(Boolean).sort((a,b)=>a.cents-b.cents)[0];
+  const fallback=packageDefaults[row.name.toLowerCase()];
+  const size=custom?.oz||(known?known.quote.size*priceUnits[known.quote.unit][1]/priceUnits.oz[1]:fallback);
+  if(!Number.isFinite(size)||size<=0)return [];
+  const packs=Math.ceil(need/size-1e-9),surplus=Math.max(0,packs*size-need);
+  return [{key:row.key,name:row.name,store,need,size,packs,surplus,source:custom?'Your package size':known?'Confirmed price quote':'Example package size',confirmed:!!(custom||known),done:row.done}];
+ });
+}
+function packageDate(plan){return plan?([dateKey(new Date()),dateKey(weekDate(plan.week,-1))].sort()[1]):chosenPriceDate();}
+function packageData(plan=null){return packageForecast(shoppingItems(plan),packageDate(plan));}
+function packageDelta(base,next){
+ const before=new Map(base.map(x=>[x.key,x])),after=new Map(next.map(x=>[x.key,x]));
+ // Compare identical modeled products/size/source only; do not reward extra packages or missing data.
+ if(before.size!==after.size||[...before.keys()].some(k=>!after.has(k)))return null;
+ let gain=0;
+ for(const [k,a] of before){const b=after.get(k);if(a.store!==b.store||a.source!==b.source||Math.abs(a.size-b.size)>1e-7||b.packs!==a.packs)return null;gain+=(a.surplus-b.surplus)/a.size;}
+ return gain;
+}
+function packagePanel(plan=null){
+ const rows=packageData(plan),shared=shoppingItems(plan).filter(r=>!r.removed&&r.meal.includes(' · ')),confirmed=rows.filter(x=>x.confirmed).length;
+ return '<section class="panel package-panel"><span class="eyebrow">MAKE THE MOST OF EACH PACKAGE</span><h3>Use it up this week</h3><p>'+shared.length+' shopping ingredient(s) appear in more than one planned food. '+rows.length+' measured ingredient(s) have a package-size estimate ('+confirmed+' confirmed). Amounts are a forecast after recorded pantry credits, not a claim about actual stock, prices or waste.</p>'+rows.map(x=>'<article class="package-row"><div class="package-heading"><strong>'+esc(x.name)+'</strong><small>'+esc(x.source)+'</small></div><p>'+x.packs+' × '+usWeight(x.size*28.349523125)+' package(s) · '+esc(x.store)+'</p><progress max="'+(x.packs*x.size)+'" value="'+x.need+'" aria-label="Estimated package use"></progress><p>'+usWeight(x.need*28.349523125)+' planned · '+usWeight(x.surplus*28.349523125)+' estimated remaining</p></article>').join('')+(!rows.length?'<p>No compatible measured package sizes yet. Add an actual size from a grocery item’s options.</p>':'')+'<p class="form-help">Example sizes are illustrative, not verified store inventory. Check the label and enter actual size under grocery item options. Store remaining food safely, and record the actual quantity in your kitchen only after measuring it. No automatic purchase or inventory changes.</p></section>';
+}
+function openPackageSize(index){
+ const row=shoppingItems()[index],store=row&&groceryStores[row.store]?.name;if(!row||!store||priceDemand(row,'oz')===null){showToast('Package planning needs a measured weight.');return;}
+ const custom=packageSizes.find(x=>x.market===priceMarket()&&x.store===store&&x.key===row.key);
+ const estimate=packageForecast([row])[0],m=document.getElementById('modal');
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>Package size · '+esc(row.name)+'</h3><p>'+esc(store)+' · Enter the actual net weight of the package you intend to buy. This is not a price quote.</p><form class="household-form" onsubmit="savePackageSize(event,'+index+')"><label>Package weight in ounces <input name="oz" type="number" min=".01" max="1600" step="any" required value="'+esc(custom?.oz||estimate?.size||'')+'"></label><button class="btn" type="submit">Save package size</button>'+(custom?'<button class="btn outline" type="button" onclick="removePackageSize('+index+')">Use default estimate</button>':'')+'</form></div></div>';m.classList.remove('hide');
+}
+function savePackageSize(event,index){
+ event.preventDefault();const row=shoppingItems()[index],store=row&&groceryStores[row.store]?.name;
+ if(!row||!store||priceDemand(row,'oz')===null)return;
+ const x={market:priceMarket(),store,key:row.key,oz:Number(new FormData(event.currentTarget).get('oz'))};
+ if(!packageValid(x)){showToast('Enter a valid package weight.');return;}
+ const next=[...packageSizes.filter(p=>!(p.market===x.market&&p.store===x.store&&p.key===x.key)),x];
+ if(!storeCollection(PACKAGE_KEY,next))return;packageSizes=next;closeModal();render();showToast('Package size saved.');
+}
+function removePackageSize(index){
+ const row=shoppingItems()[index],store=row&&groceryStores[row.store]?.name;if(!row||!store)return;
+ const next=packageSizes.filter(p=>!(p.market===priceMarket()&&p.store===store&&p.key===row.key));
+ if(!storeCollection(PACKAGE_KEY,next))return;packageSizes=next;closeModal();render();
+}
 function chosenPriceDate(){const today=dateKey(new Date());return stockDateValid(priceDate)&&priceDate>=today?priceDate:today;}
 function setPriceDate(value){if(!stockDateValid(value)||!value||value<dateKey(new Date()))return;priceDate=value;try{localStorage.setItem(PRICE_DATE_KEY,value);}catch{}render();}
 function priceDemand(row,unit){
@@ -4043,7 +4119,7 @@ function shopView() {
               `<option value="${value}" ${key === value ? 'selected' : ''}>${retailer.name}</option>`).join('')}
           </select>
           <a class="link" href="${esc(store.name==='Walmart'?'https://www.walmart.com/search?'+query.toString():store.url)}" target="_blank" rel="noopener noreferrer">Open ${esc(store.name)}</a>
-          <button class="link" onclick="quoteForRow(${index},&quot;${key}&quot;)" ${done?'disabled':''}>Price check</button><button class="link" onclick="copyGrocerySearch(${index})">Copy item name</button><button class="link" onclick="openStockEditor(null,${index})">Record in kitchen</button>
+          <button class="link" onclick="quoteForRow(${index},&quot;${key}&quot;)" ${done?'disabled':''}>Price check</button><button class="link" onclick="copyGrocerySearch(${index})">Copy item name</button>${priceDemand(items[index],'oz')!==null?`<button class="link" onclick="openPackageSize(${index})">Package size</button>`:''}<button class="link" onclick="openStockEditor(null,${index})">Record in kitchen</button>
           <button class="link" aria-label="Remove ${esc(name)} from shopping" onclick="removeGrocery(${index})">Remove</button>
         </div></details></div>`;
     }).join('');
@@ -4061,7 +4137,7 @@ function shopView() {
       <button class="link" onclick="restoreGrocery(${index})">Restore</button></div>`).join('')}</details>` : '';
   const total=items.filter(i=>!i.removed).length,done=items.filter(i=>!i.removed&&i.done).length;
   return `<section class="shopping-hero"><span class="eyebrow">YOUR SHOPPING LIST</span><h2>${total-done} left to buy</h2><p>${done} of ${total} checked · ${covered.length} covered by your kitchen</p><progress max="${Math.max(1,total)}" value="${done}" aria-label="Groceries checked"></progress><div class="shop-filter" role="group" aria-label="Show grocery items"><button class="btn ${groceryFilter==='remaining'?'':'light'}" aria-pressed="${groceryFilter==='remaining'}" onclick="changeGroceryFilter('remaining')">To buy</button><button class="btn ${groceryFilter==='all'?'':'light'}" aria-pressed="${groceryFilter==='all'}" onclick="changeGroceryFilter('all')">All items</button></div><div class="shopping-copy-actions"><button class="btn" onclick="exportShopping()" ${(groceryFilter==='all'?total:total-done)?'':'disabled'}>${groceryFilter==='all'?'Copy all items':'Copy remaining items'}</button><button class="btn outline" onclick="previewShopping()" ${(groceryFilter==='all'?total:total-done)?'':'disabled'}>Preview text</button></div></section>
-    <details class="home-fold"><summary>Compare store prices</summary>${comparisonView()}</details>
+    <details class="home-fold"><summary>Use up grocery packages</summary>${packagePanel()}</details><details class="home-fold"><summary>Compare store prices</summary>${comparisonView()}</details>
     <details class="home-fold"><summary>Kitchen inventory · ${covered.length} covered</summary><section class="panel"><h3>Shop from your kitchen first</h3><p>${covered.length} ingredients fully covered · ${items.filter(i=>i.stockCredit&&!i.inventoryCovered).length} partially covered by measured inventory.</p><button class="btn light" onclick="setView('kitchen')">Pantry &amp; freezer</button>${covered.length?`<details><summary>Covered by inventory</summary><ul>${covered.map(i=>'<li>'+esc(i.name)+' · '+esc(i.stockCredit)+'</li>').join('')}</ul></details>`:''}<p class="note">Review stock and package sizes before checkout. Uncertain quantities and items with review dates before the end of the plan are not automatically deducted.</p></section></details>
     ${sections}${removedSection}<div class="shopping-footer"><button class="btn light" onclick="printFullShopping()">Print lists</button></div><p class="note">Check prices and stock for your location on the retailer’s site.</p>`;
 
@@ -5826,7 +5902,7 @@ async function completeEmailLink(){
 // Opt-in encrypted cross-device sync. No personal records go into GitHub or the public menu feed.
 const SYNC_ENDPOINT='https://family-fuel-recipe-import.onrender.com/sync';
 const SYNC_META='familyFuel.sync.v1',SYNC_BACKUP='familyFuel.syncLocalBackup.v1';
-const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.localDraftWeek'];
+const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.packageSizes.v1','familyFuel.localDraftWeek'];
 function syncReadMeta(){
  try{const m=JSON.parse(localStorage.getItem(SYNC_META)||'null');return m&&/^[a-f0-9]{64}$/.test(m.key)&&Number.isInteger(m.revision)&&m.revision>=0&&typeof m.hash==='string'?m:null;}catch{return null;}
 }
