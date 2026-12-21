@@ -57,6 +57,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 @media(max-width:365px){.agenda-row{grid-template-columns:48px minmax(0,1fr) auto;gap:6px}.agenda-row .btn{padding:7px 9px}.agenda-feature{gap:9px;padding:9px}.agenda-feature h4{font-size:17px}.lunch-media{width:64px}.agenda-feature-actions{gap:3px}}
 .leftover-panel{margin:12px 0}.leftover-panel>p,.leftover-row p{font-size:14px;color:var(--muted)}.leftover-row{border-top:1px solid var(--line);padding:13px 0}.leftover-row h4{font:700 18px/1.2 Georgia;margin:5px 0}.leftover-row p{margin:6px 0}.leftover-row small{color:var(--muted);font-size:12px}.leftover-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.leftover-actions .btn{min-height:44px}.leftover-note{background:var(--sage);border-radius:9px;padding:9px;font-size:13px!important;overflow-wrap:anywhere;color:var(--ink)!important}.leftover-panel summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:650}.leftover-panel a{color:var(--green)}
 .package-row{padding:12px 0;border-top:1px solid var(--line)}.package-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.package-heading small,.package-row p{color:var(--muted);font-size:13px;margin:4px 0}.package-row progress{width:100%;height:10px;accent-color:var(--green)}.package-panel{min-width:0;overflow-wrap:anywhere}
+.season-panel{min-width:0;overflow-wrap:anywhere}.season-panel>p,.occasion-row p{font-size:14px;color:var(--muted)}.occasion-row{border-top:1px solid var(--line);padding:12px 0}.occasion-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.occasion-heading small{color:var(--muted)}.occasion-ideas>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.occasion-ideas .link{text-align:left;min-height:44px;min-width:0;overflow-wrap:anywhere}.occasion-ideas .btn{flex-shrink:0;min-height:44px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -3167,12 +3168,12 @@ function tasteRecent(kind,name,week,previousNames=[]){
  if(!tastes.repeat)return false;
  const key=tasteKey(kind,name);
  const old=weekHistory.some(record=>{
-   const distance=(weekDate(week)-weekDate(record.week))/86400000;
+   const distance=Math.round((weekDate(week)-weekDate(record.week))/86400000);
    if(distance<=0||distance>7*tastes.repeat)return false;
    const entries=kind==='dinner'?record.plan?.meals:record.lunchRecipes;
    return Array.isArray(entries)&&entries.some(x=>tasteKey(kind,x.name)===key);
  });
- const distance=(weekDate(week)-weekDate(weekStart))/86400000;
+ const distance=Math.round((weekDate(week)-weekDate(weekStart))/86400000);
  return old||(Boolean(localStorage.getItem(STORAGE_KEY))&&distance>0&&distance<=7*tastes.repeat&&previousNames.some(n=>tasteKey(kind,n)===key));
 }
 function tasteWeight(kind,recipe,week,previousNames=[]){
@@ -3375,6 +3376,83 @@ function improveLeftoverLunches(plan,previousLunchNames=[]){
  }
  return improvePackageLunches({...best,score:nutritionRank(best),pairingImprovements:count-leftoverSuggestions(plan).length},previousLunchNames);
 }
+// Calendar-aware suggestions use actual celebration dates, not observed office closures.
+function calendarNth(y,m,weekday,n){const d=new Date(y,m-1,1,12);d.setDate(1+(weekday-d.getDay()+7)%7+7*(n-1));return dateKey(d);}
+function calendarLast(y,m,weekday){const d=new Date(y,m,0,12);d.setDate(d.getDate()-(d.getDay()-weekday+7)%7);return dateKey(d);}
+function westernEaster(y){
+ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),v=h+l-7*m+114;
+ return dateKey(new Date(y,Math.floor(v/31)-1,v%31+1,12));
+}
+function foodHolidays(y){
+ const fixed=(m,d)=>dateKey(new Date(y,m-1,d,12));
+ return [
+ [fixed(1,1),'New Year’s Day','newyear'],[fixed(2,14),'Valentine’s Day','special'],[westernEaster(y),'Easter (Western calendar)','roast'],
+ [fixed(5,5),'Cinco de Mayo','tacos'],[calendarNth(y,5,0,2),'Mother’s Day','special'],[calendarLast(y,5,1),'Memorial Day','grill'],
+ [calendarNth(y,6,0,3),'Father’s Day','grill'],[fixed(7,4),'Independence Day','grill'],[calendarNth(y,9,1,1),'Labor Day','grill'],
+ [fixed(10,31),'Halloween','easy'],[calendarNth(y,11,4,4),'Thanksgiving','roast'],[fixed(12,24),'Christmas Eve','special'],[fixed(12,25),'Christmas Day','roast'],[fixed(12,31),'New Year’s Eve','special']
+ ].map(([date,name,theme])=>({date,name,theme}));
+}
+function calendarSeason(week){
+ const m=weekDate(week,3).getMonth()+1;
+ return m===12||m<=2?'Winter':m<=5?'Spring':m<=8?'Summer':'Fall';
+}
+const seasonalHints={
+ Winter:{foods:['citrus','cabbage','kale','carrots','sweet potatoes'],rx:/\b(oranges?|cabbage|kale|carrots?|sweet potatoes?)\b/i,styles:/soups?|stews?|slow.cooker|comfort classics|casseroles/i,description:'Warm soups, roasts and hearty greens.'},
+ Spring:{foods:['spinach','peas','asparagus','leafy greens','strawberries'],rx:/\b(spinach|peas|asparagus|leafy greens|strawberries)\b/i,styles:/fish night|salads|pitas|sheet.pan/i,description:'Fresh greens, lighter dinners and bright flavors.'},
+ Summer:{foods:['tomatoes','cucumbers','peppers','corn','berries'],rx:/\b(tomatoes?|cucumbers?|peppers?|corn|berries|blueberries)\b/i,styles:/grill|barbecue|salads|wraps|pitas/i,description:'Grilling, fresh vegetables and lighter meals.'},
+ Fall:{foods:['apples','sweet potatoes','winter squash','cabbage','carrots'],rx:/\b(apples?|sweet potatoes?|squash|cabbage|carrots?)\b/i,styles:/roast|slow.cooker|soups?|stews?|casseroles|comfort/i,description:'Roasts, cozy skillets and seasonal harvest flavors.'}
+};
+function seasonalFit(recipe,week){
+ const h=seasonalHints[calendarSeason(week)],hits=(recipe.ingredients||[]).filter(x=>!/\b(?:frozen|canned|drained|dry|crushed)\b/i.test(x)&&h.rx.test(x)).length;
+ return Math.min(2,hits)*.35+(h.styles.test((recipe.collection||'')+' '+recipe.name)?.45:0);
+}
+function calendarEvents(week,days=14){
+ const start=week,end=dateKey(weekDate(week,days-1)),y=weekDate(week).getFullYear();
+ return [...foodHolidays(y),...foodHolidays(y+1)].filter(x=>x.date>=start&&x.date<=end).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function occasionFit(recipe,theme){
+ const name=recipe.name||'',group=recipe.collection||'';
+ if(theme==='roast')return /roast(?:ed)? turkey breast|sunday pot roast|roast pork tenderloin|herb.roasted turkey|roast chicken breasts/i.test(name)?3:/roast|pot roast/i.test(name)?1:0;
+ if(theme==='grill')return /grill|barbecue|bbq|burger/i.test(group+' '+name)?2:0;
+ if(theme==='tacos')return /tacos|enchilada|carnitas|fajita/i.test(name)?2:0;
+ if(theme==='easy')return /quesadilla|pizza pita|sloppy joe|tenders/i.test(name)?2:0;
+ if(theme==='newyear')return /beans|lentil|pork/i.test(name)?2:0;
+ return /salmon|trout|pork tenderloin|piccata|pot roast/i.test(name)?2:0;
+}
+function holidayRecipeIdeas(event,plan=null){
+ const ds=plan?.meals||meals,used=new Set(ds.map(m=>m.name));
+ return dinnerCatalog.map((r,id)=>({r,id,fit:occasionFit(r,event.theme),season:seasonalFit(r,event.date),nutri:coverageScore(weeklyCoverage(mainDinnerNutrients(r)))})).filter(x=>x.fit>0&&!tasteDislikes(x.r).length).sort((a,b)=>b.fit-a.fit||Number(used.has(a.r.name))-Number(used.has(b.r.name))||b.season-a.season||b.nutri-a.nutri||a.r.name.localeCompare(b.r.name)).slice(0,3);
+}
+function holidayPanel(plan=null){
+ const week=plan?.week||weekStart,season=calendarSeason(week),h=seasonalHints[season],events=calendarEvents(week),end=dateKey(weekDate(week,6)),ds=plan?.meals||meals;
+ return '<section class="panel season-panel"><span class="eyebrow">IN SEASON &amp; UPCOMING</span><h3>'+season+' at the family table</h3><p>'+esc(h.description)+' Seasonal ideas: '+esc(h.foods.join(', '))+'. These are general US seasonal cues, not verified local harvests or sale prices.</p>'+events.map(e=>{
+ const offset=Math.round((weekDate(e.date)-weekDate(week))/86400000),slot=ds.findIndex(m=>m.date===shortDate.format(weekDate(e.date))&&m.day===['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(e.date).getDay()]);
+ const inWeek=e.date<=end,canEdit=!!plan&&inWeek&&slot>=0&&!ds[slot].queueKey;
+ const ideas=holidayRecipeIdeas(e,plan);
+ return '<article class="occasion-row"><div class="occasion-heading"><strong>'+esc(e.name)+'</strong><small>'+esc(fullDate.format(weekDate(e.date)))+'</small></div><p>'+(!inWeek?'Coming up next — plan ahead.':slot>=0?'Scheduled dinner: '+esc(ds[slot].name):'No dinner scheduled on this date.')+'</p><div class="occasion-ideas">'+ideas.map(x=>'<div><button class="link" onclick="openBrowseRecipe(&quot;dinner&quot;,'+x.id+')">'+esc(x.r.name)+'</button>'+(canEdit&&!ds.some(m=>m.name===x.r.name)?'<button class="btn light" onclick="chooseHolidayDinner('+x.id+','+slot+',&quot;'+e.date+'&quot;)">Use in draft</button>':'')+'</div>').join('')+'</div></article>';
+ }).join('')+'<p class="form-help">Celebrations are optional suggestions; the automatic planner does not add guests, meals or holiday groceries. Review actual store ads and your family’s plans.</p></section>';
+}
+function chooseHolidayDinner(id,slot,date){
+ const p=weeklyDraft,r=dinnerCatalog[id],old=p?.meals[slot],event=p&&calendarEvents(p.week,7).find(x=>x.date===date);
+ if(!p||!r||!old||old.queueKey||!event||old.date!==shortDate.format(weekDate(date))||old.day!==['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(date).getDay()]||p.meals.some(m=>m.name===r.name)||tasteDislikes(r).length)return;
+ const next={...p,meals:p.meals.map((m,i)=>i===slot?{...r,day:old.day,date:old.date,scheduledOffset:Math.round((weekDate(date)-weekDate(p.week))/86400000)}:m),leftoverLinks:[],packageImproved:false,pairingImprovements:0};
+ const before=nutritionData(p).score,after=nutritionData(next).score;
+ if(!confirm('Replace '+old.name+' on '+shortDate.format(weekDate(date))+' with '+r.name+'? Estimated coverage '+formatCoverage(before)+' → '+formatCoverage(after)+'. Review changed groceries and reapprove any leftover pairings.'))return;
+ weeklyDraft={...next,score:after};render();showToast('Holiday dinner selected in draft.');
+}
+function rotationScore(kind,recipe,week,previousNames=[]){
+ if(!tastes.repeat)return 0;
+ const current=tasteKey(kind,recipe.name),limit=Math.max(1,tastes.repeat)*7,seen=new Set();
+ let newest=Infinity,count=0;
+ for(const record of weekHistory){
+  const distance=Math.round((weekDate(week)-weekDate(record.week))/86400000);if(distance<=0||distance>limit||seen.has(record.week))continue;
+  const entries=kind==='dinner'?record.plan?.meals:record.lunchRecipes;
+  if(Array.isArray(entries)&&entries.some(x=>tasteKey(kind,x.name)===current)){seen.add(record.week);newest=Math.min(newest,distance);count++;}
+ }
+ const distance=Math.round((weekDate(week)-weekDate(weekStart))/86400000);
+ if(localStorage.getItem(STORAGE_KEY)&&distance>0&&distance<=limit&&!seen.has(weekStart)&&previousNames.some(n=>tasteKey(kind,n)===current)){newest=Math.min(newest,distance);count++;}
+ return count?-(newest<=7?2:newest<=14?1:.5)-Math.min(1.5,(count-1)*.5):.35;
+}
 function draftWeek(week, previousMeals, previousLunches) {
   const research=researchDraft(week);if(research)return research;
   if(localTexas()&&dinnerSlots()===5&&lunchSlots()===4&&week==='2026-12-09') return {week,meals:publishedDec9.map(m=>({...m})),lunchSelection:[0,1,2,3].map(i=>publishedLunchStart+i),score:0,priorities:[],importKeys:[],published:true};
@@ -3388,7 +3466,7 @@ function draftWeek(week, previousMeals, previousLunches) {
   }
   const previousLunchNames=previousLunches.map(i=>allLunches[i]?.[0]).filter(Boolean);
   const orderedLunches=[...lunchSelection,...Array.from({length:quickLunchIds.length},(_,i)=>quickLunchIds[(lunchStart+i)%quickLunchIds.length]).filter(i=>!lunchSelection.includes(i))];
-  lunchSelection=orderedLunches.sort((a,b)=>Number(tasteDislikes(tasteLunch(a)).length>0)-Number(tasteDislikes(tasteLunch(b)).length>0)||tasteWeight('lunch',tasteLunch(b),week,previousLunchNames)-tasteWeight('lunch',tasteLunch(a),week,previousLunchNames)).slice(0,lunchSlots());
+  lunchSelection=orderedLunches.sort((a,b)=>Number(tasteDislikes(tasteLunch(a)).length>0)-Number(tasteDislikes(tasteLunch(b)).length>0)||(tasteWeight('lunch',tasteLunch(b),week,previousLunchNames)+rotationScore('lunch',tasteLunch(b),week,previousLunchNames)+seasonalFit(tasteLunch(b),week))-(tasteWeight('lunch',tasteLunch(a),week,previousLunchNames)+rotationScore('lunch',tasteLunch(a),week,previousLunchNames)+seasonalFit(tasteLunch(a),week))).slice(0,lunchSlots());
 
   const previousNames=previousMeals.map(meal=>meal.name);
   const previous = new Set(previousNames);
@@ -3422,7 +3500,7 @@ function draftWeek(week, previousMeals, previousLunches) {
     candidates.forEach((candidate, i) => {
       if (!pool.includes(candidate)||(preferFresh && !candidate.fresh)) return;
       const rank = ranking(totals.map((sum, axis) => sum + candidate.nutrients[axis])) + (100-saleSettings.weight)/100 * 12 * saleValue(candidate.recipe.ingredients) + 0.25*diversityRank(candidate.recipe,selected).score + 1.5*stockRecipeEvidence(candidate.recipe,selected,week).score;
-      const combined=rank+cuisinePreference(candidate.recipe)+tasteWeight('dinner',candidate.recipe,week,previousNames);
+      const combined=rank+cuisinePreference(candidate.recipe)+tasteWeight('dinner',candidate.recipe,week,previousNames)+rotationScore('dinner',candidate.recipe,week,previousNames)+seasonalFit(candidate.recipe,week);
       if (combined > bestRank) {
         bestIndex = i;
         bestRank = combined;
@@ -3514,7 +3592,7 @@ function weeklyDraftView() {
     <p>${plan.researched?'From the published weekly email menu, with quantities adapted for your household.':'Prepared automatically for your household.'} Your current plan stays untouched until you start this one.</p>${researchPlan?.week===plan.week&&researchPlan.market===emailMarket()&&dinnerSlots()===5&&lunchSlots()===4?`<button class="link" onclick="switchResearchDraft()">${plan.researched?'Use personalized recipe-library draft instead':'Use published email menu instead'}</button>`:''}
     <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
     <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button><button class="link" onclick="copyWeeklyMenu(true)">Copy proposed menu</button></div>
-    ${tasteDraftNotes(plan)}${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
+    ${tasteDraftNotes(plan)}<details class="draft-details" ${calendarEvents(plan.week,7).length?'open':''}><summary>Seasonal &amp; holiday ideas · ${calendarSeason(plan.week)}</summary>${holidayPanel(plan)}</details>${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
     <details class="draft-details"><summary>How this menu works together</summary>${nutritionStory(nutritionData(plan),false)}</details><details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
       <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
       <h4>Quick lunches · serves ${lunchCount()}</h4><div class="draft-lunches">${plan.lunchSelection.map(i=>{const l=allLunches[i];return '<details><summary>'+esc(l[0])+' · '+esc(l[2])+'</summary><p>'+esc(usMeasures(l[1]))+'</p><ul>'+householdLines(lunchGroceries[i]||[],lunchCount()/4).map(x=>'<li>'+esc(usMeasures(x))+'</li>').join('')+'</ul></details>'}).join('')||'<p>No lunches planned.</p>'}</div>
@@ -3571,7 +3649,7 @@ function activeAgenda(){
 }
 function weeklyMenuText(plan=null){
  const a=weekAgenda(plan),clean=x=>String(x||'').replace(/\s+/g,' ').trim();
- return ['Family Fuel · '+weekLabel(a.week),'','DINNERS · serves '+familyCount(),...a.entries.map(e=>(e.date?e.date.day+' '+e.date.label:'Unscheduled')+' — '+clean(e.meal.name)), '', 'QUICK LUNCHES · serves '+lunchCount(),...a.lunches.map(l=>clean(l.name)),...(validLeftovers(plan).length?['','COOK ONCE, USE TWICE',...validLeftovers(plan).map(c=>leftoverDateLabel(c.cookDate)+' — cook '+usMeasures(c.rawLine)+' extra; reserve '+usWeight(c.cookedGrams,true)+' cooked '+c.food+' for '+leftoverDateLabel(c.useDate)+' '+clean(c.lunchName))]:[])].join('\n');
+ return ['Family Fuel · '+weekLabel(a.week),calendarSeason(a.week)+' menu',...calendarEvents(a.week,7).map(e=>fullDate.format(weekDate(e.date))+' · '+e.name),'','DINNERS · serves '+familyCount(),...a.entries.map(e=>(e.date?e.date.day+' '+e.date.label:'Unscheduled')+' — '+clean(e.meal.name)), '', 'QUICK LUNCHES · serves '+lunchCount(),...a.lunches.map(l=>clean(l.name)),...(validLeftovers(plan).length?['','COOK ONCE, USE TWICE',...validLeftovers(plan).map(c=>leftoverDateLabel(c.cookDate)+' — cook '+usMeasures(c.rawLine)+' extra; reserve '+usWeight(c.cookedGrams,true)+' cooked '+c.food+' for '+leftoverDateLabel(c.useDate)+' '+clean(c.lunchName))]:[])].join('\n');
 }
 async function copyWeeklyMenu(draft=false){
  const plan=draft?weeklyDraft:null;if(draft&&!plan||!draft&&!localStorage.getItem(STORAGE_KEY))return;
@@ -3586,7 +3664,7 @@ function homeOverview(){
  return '<section class="home-overview"><div><span class="eyebrow">YOUR ACTIVE PLAN</span><h2>'+esc(weekLabel(weekStart))+'</h2><p>'+familyCount()+' dinner servings · '+lunchCount()+' lunch servings · '+esc(household.store)+'</p></div><div class="home-tiles"><button onclick="setView(&quot;shopping&quot;)"><strong>'+done+'/'+items.length+'</strong><span>Groceries checked</span></button><button onclick="setView(&quot;coach&quot;)"><strong>'+(nutritionData().partial?'Partial':esc(formatCoverage(coverageScore(weeklyCoverage(weeklyNutrients(additions))))))+'</strong><span>Estimated coverage /100</span></button><div><strong>'+completed+'/'+total+'</strong><span>Meals made</span></div></div><div class="home-quick"><button class="btn" onclick="setView(&quot;shopping&quot;)">Open grocery list</button></div></section>';
 }
 function homeSettings(){return '<details class="home-fold"><summary>Local grocery deals · '+activeSales().length+' current offers</summary>'+saleBoard()+'</details><details class="home-fold"><summary>Household &amp; sharing</summary>'+householdPanel()+'<button class="btn light" onclick="setView(&quot;kitchen&quot;)">Pantry &amp; freezer</button> <button class="btn light" onclick="setView(&quot;tastes&quot;)">Family tastes</button> '+syncButton()+' <button class="btn light" onclick="openWeeklyEmail()">Weekly email</button></details>';}
-function menuView(){return `${homeOverview()}${activeAgenda()}<details class="home-fold" ${validLeftovers().length?'open':''}><summary>Leftover planning · ${validLeftovers().length} paired · ${leftoverSuggestions().length} available</summary>${leftoverPanel()}</details>${weeklyDraftView()}<details class="home-fold"><summary>How the meals work together</summary>${nutritionStory(nutritionData(),true)}</details><div class="section-head"><div><h3>This week’s dinners</h3><p>${meals.length} meals · serves ${familyCount()}</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal" id="meal-card-${i}" tabindex="-1">${editorialMedia(m)}<div class="meal-body">${photoCredit(m)}<div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(usMeasures(m.desc))}</p>${nutritionDinnerNote(m,i,additions)}${leftoverDinnerNote(i)}<div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div class="meal-actions"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button></div><details class="meal-extra"><summary>Meal details &amp; options</summary><div class="meal-actions"><button class="btn light" onclick="openEditor(${i})">Edit recipe</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</details>${tasteControls('dinner',i)}</div></article>`).join('')}</div><div class="section-head" id="weekly-lunches" tabindex="-1"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch"><div class="lunch-media">${editorialMedia({name:l[0],img:l[3]},'lunch')}${photoCredit({name:l[0]})}</div><div style="flex:1;min-width:0"><h4>${esc(l[0])}</h4><p>${esc(usMeasures(l[1]))}</p><small style="color:var(--green)">${esc(l[2])} · quick assembly</small><button class="btn light" onclick="startCooking(&quot;lunch&quot;,${i},true)">Prepare lunch</button>${leftoverLunchNote(i)}${nutritionMealNote(lunchNutrients(i),lunchEstimatePartial(id))}${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}${tasteControls('lunch',i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
+function menuView(){return `${homeOverview()}${activeAgenda()}<details class="home-fold"><summary>Seasonal &amp; upcoming holidays</summary>${holidayPanel()}</details><details class="home-fold" ${validLeftovers().length?'open':''}><summary>Leftover planning · ${validLeftovers().length} paired · ${leftoverSuggestions().length} available</summary>${leftoverPanel()}</details>${weeklyDraftView()}<details class="home-fold"><summary>How the meals work together</summary>${nutritionStory(nutritionData(),true)}</details><div class="section-head"><div><h3>This week’s dinners</h3><p>${meals.length} meals · serves ${familyCount()}</p></div></div><div class="grid">${meals.map((m,i)=>`<article class="meal" id="meal-card-${i}" tabindex="-1">${editorialMedia(m)}<div class="meal-body">${photoCredit(m)}<div class="meal-top"><span class="pill">${m.day} · ${m.date}</span><span style="font-size:11px;color:var(--muted)">${m.time}</span></div><h4>${esc(m.name)}</h4><p>${esc(usMeasures(m.desc))}</p>${nutritionDinnerNote(m,i,additions)}${leftoverDinnerNote(i)}<div class="meal-foot"><span>${m.cuisine}</span><span>${eaten[i]?'✓ Eaten':'Planned'}</span></div><div class="meal-actions"><button class="btn" onclick="openRecipe(${i})">View recipe</button><button class="btn outline" onclick="swapMeal(${i})">Swap</button></div><details class="meal-extra"><summary>Meal details &amp; options</summary><div class="meal-actions"><button class="btn light" onclick="openEditor(${i})">Edit recipe</button><button class="btn light" onclick="openSideSelector(${i})">Add side</button></div>${mealSideList(m,i)}${pairedAdditionsView('d:'+i)}</details>${tasteControls('dinner',i)}</div></article>`).join('')}</div><div class="section-head" id="weekly-lunches" tabindex="-1"><div><h3>Fast lunches</h3><p>${lunchSelection.length} low-effort ideas · serves ${lunchCount()} · tick when made</p></div></div><div class="panel">${lunchSelection.map((id,i)=>{const l=allLunches[id];return `<div class="lunch"><div class="lunch-media">${editorialMedia({name:l[0],img:l[3]},'lunch')}${photoCredit({name:l[0]})}</div><div style="flex:1;min-width:0"><h4>${esc(l[0])}</h4><p>${esc(usMeasures(l[1]))}</p><small style="color:var(--green)">${esc(l[2])} · quick assembly</small><button class="btn light" onclick="startCooking(&quot;lunch&quot;,${i},true)">Prepare lunch</button>${leftoverLunchNote(i)}${nutritionMealNote(lunchNutrients(i),lunchEstimatePartial(id))}${pairedAdditionsView('l:'+i)}${lunchNutritionFacts(i)}${tasteControls('lunch',i)}</div><label style="font-size:12px;white-space:nowrap"><input type="checkbox" ${lunchDone[i]?'checked':''} onchange="toggleLunch(${i},this.checked)"> Made</label></div>`}).join('')}</div><div class="note">The Nutrient Coach estimates coverage from the meals and additions in this plan.</div>${homeSettings()}` }
 function openEditor(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><h3 style="font:700 25px Georgia">Edit ${m.day} dinner</h3><label>Meal name<input id="editName" value="${esc(m.name)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Description<textarea id="editDesc" style="width:100%;min-height:76px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(usMeasures(m.desc))}</textarea></label><label>Cuisine<input id="editCuisine" value="${esc(m.cuisine)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Prep/cook time<input id="editTime" value="${esc(m.time)}" style="width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px"></label><label>Ingredients (one per line)<textarea id="editIngredients" style="width:100%;min-height:120px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.ingredients.map(usMeasures).join('\n'))}</textarea></label><label>Cooking steps (one per line)<textarea id="editSteps" style="width:100%;min-height:140px;padding:11px;border:1px solid var(--line);border-radius:10px;margin:5px 0 12px">${esc(m.steps.join('\n'))}</textarea></label><button class="btn" onclick="saveMealEdit(${i})">Save meal</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function saveMealEdit(i){const before=new Map(shoppingItems().map(row=>[row.key,row]));let m=meals[i];m.name=document.getElementById('editName').value.trim()||m.name;m.desc=document.getElementById('editDesc').value.trim();m.cuisine=document.getElementById('editCuisine').value.trim();m.time=document.getElementById('editTime').value.trim();const changedIngredients=document.getElementById('editIngredients').value.split('\n').map(x=>x.trim()).filter(Boolean).map((line,i)=>line===usMeasures(m.ingredients[i])?m.ingredients[i]:line);if(JSON.stringify(changedIngredients)!==JSON.stringify(m.ingredients)){if(m.imported)m.nutrition={};delete m.portions;if(m.classic){m.imported=true;m.nutrition={};m.nutritionPartial=true;}}m.ingredients=changedIngredients;m.steps=document.getElementById('editSteps').value.split('\n').map(x=>x.trim()).filter(Boolean);resetChangedGroceries(before);closeModal();persistState();render();showToast('Meal updated.')}
