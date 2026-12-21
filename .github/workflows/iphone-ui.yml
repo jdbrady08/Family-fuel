@@ -93,6 +93,11 @@ jobs:
               await page.screenshot({path:'iphone-nutrition-'+market+'.png',fullPage:false});
               await page.locator('.bottomnav [data-view=recipes]').click();
               await page.getByRole('heading',{name:'What sounds good?'}).waitFor();
+              assert.ok(await page.getByText('500 built-in recipes',{exact:false}).isVisible());
+              await page.getByLabel('Search recipes',{exact:true}).fill('Sardine, chickpea and tomato bulgur plates');
+              assert.equal(await page.locator('.recipe-tile').count(),1);
+              await page.getByLabel('Search recipes',{exact:true}).fill('Savory cucumber hummus yogurt toast');
+              assert.equal(await page.locator('.recipe-tile').count(),1);
               await page.getByLabel('Search recipes',{exact:true}).fill('Chicken enchilada casserole');
               assert.equal(await page.locator('.recipe-tile').count(),1);
               await page.getByLabel('Search recipes',{exact:true}).fill('Chicken pesto pita');
