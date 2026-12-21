@@ -1,6 +1,7 @@
 """Read public Recipe JSON-LD and return a review draft for Family Fuel."""
 import http.client
 import hashlib
+from datetime import date, datetime, timedelta, timezone
 import secrets
 import time
 import ipaddress
@@ -478,6 +479,101 @@ def email_result(payload, address):
     rows = sync_sql("UPDATE public.weekly_email_subscribers SET status='unsubscribed' WHERE token=$1 RETURNING id",[token])
     return (200,{"status":"unsubscribed"}) if rows else (404,{"error":"Email link invalid."})
 
+# Read-only calendar capability URL; separate random owner credential for publication and revocation.
+CALENDAR_SLOTS = threading.BoundedSemaphore(3)
+CALENDAR_LIMIT = 16384
+
+def calendar_digest(token):
+    if not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token):
+        raise ValueError("Invalid calendar key")
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+def calendar_events(items):
+    if not isinstance(items,list) or not 1 <= len(items) <= 7:
+        raise ValueError("Invalid dinner count")
+    out = []
+    seen = set()
+    for item in items:
+        if not isinstance(item,dict) or set(item) != {"date","title"}:
+            raise ValueError("Invalid dinner")
+        day = item["date"]
+        title = item["title"]
+        if not isinstance(day,str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}",day):
+            raise ValueError("Invalid date")
+        parsed = date.fromisoformat(day)
+        if parsed.year < 2020 or parsed.year > 2100 or day in seen:
+            raise ValueError("Invalid or duplicate date")
+        if not isinstance(title,str) or not 1 <= len(title) <= 360 or any(ord(c)<32 or ord(c)==127 for c in title):
+            raise ValueError("Invalid dinner title")
+        seen.add(day)
+        out.append({"date":day,"title":title.strip()})
+        if not out[-1]["title"]:
+            raise ValueError("Empty title")
+    out.sort(key=lambda item:item["date"])
+    if (date.fromisoformat(out[-1]["date"])-date.fromisoformat(out[0]["date"])).days>6:
+        raise ValueError("Use one weekly menu")
+    return out
+
+def calendar_result(payload,address):
+    if not isinstance(payload,dict):
+        return 400,{"error":"Invalid calendar request."}
+    action=payload.get("action")
+    owner=calendar_digest(payload.get("owner"))
+    if action not in ("publish","revoke"):
+        return 400,{"error":"Invalid action."}
+    if not sync_allow("calendar:"+address,action=="publish" and payload.get("create") is True):
+        return 429,{"error":"Too many requests. Try again later."}
+    if action=="revoke":
+        sync_sql("UPDATE public.meal_calendar_feeds SET active=false,events='[]'::jsonb,updated_at=now() WHERE owner_digest=$1",[owner])
+        return 200,{"status":"revoked"}
+    read=calendar_digest(payload.get("read"))
+    if owner==read:
+        return 400,{"error":"Separate calendar credentials required."}
+    events=calendar_events(payload.get("events"))
+    version=payload.get("revision")
+    if type(version) is not int or not 0<=version<2147483647:
+        return 400,{"error":"Invalid revision."}
+    data=json.dumps(events,ensure_ascii=False)
+    if version==0 and payload.get("create") is True:
+        rows=sync_sql("""INSERT INTO public.meal_calendar_feeds(owner_digest,read_digest,events)
+          SELECT $1,$2,$3::jsonb WHERE (SELECT count(*) FROM public.meal_calendar_feeds WHERE active)<60
+          ON CONFLICT DO NOTHING RETURNING revision""",[owner,read,data])
+    else:
+        rows=sync_sql("""UPDATE public.meal_calendar_feeds SET events=$3::jsonb,revision=revision+1,updated_at=now()
+          WHERE owner_digest=$1 AND read_digest=$2 AND active AND revision=$4::integer RETURNING revision""",[owner,read,data,str(version)])
+    if not rows:
+        return 409,{"error":"Calendar changed, was revoked, or capacity reached. Review sharing settings."}
+    return 200,{"status":"published","revision":int(rows[0]["revision"])}
+
+def ical_escape(value):
+    return value.replace("\\","\\\\").replace(";","\\;").replace(",","\\,").replace("\n","\\n")
+
+def ical_fold(line):
+    # RFC 5545 fold at 75 octets, never split a UTF-8 character.
+    chunks=[]
+    chunk=""
+    size=0
+    for char in line:
+        n=len(char.encode("utf-8"))
+        if size+n>75:
+            chunks.append(chunk)
+            chunk=" "
+            size=1
+        chunk+=char
+        size+=n
+    chunks.append(chunk)
+    return "\r\n".join(chunks)
+
+def dinner_ical(items,feed_digest,revision,updated):
+    stamp=updated.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Family Fuel//Dinner Calendar//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:Family dinners"]
+    for item in calendar_events(items):
+        day=date.fromisoformat(item["date"])
+        uid=hashlib.sha256((feed_digest+item["date"]).encode("ascii")).hexdigest()[:32]
+        lines.extend(["BEGIN:VEVENT","UID:"+uid+"@family-fuel.onrender.com","DTSTAMP:"+stamp,"LAST-MODIFIED:"+stamp,"SEQUENCE:"+str(revision),"DTSTART;VALUE=DATE:"+day.strftime("%Y%m%d"),"DTEND;VALUE=DATE:"+(day+timedelta(days=1)).strftime("%Y%m%d"),"SUMMARY:"+ical_escape(item["title"]),"TRANSP:TRANSPARENT","END:VEVENT"])
+    lines.append("END:VCALENDAR")
+    return ("\r\n".join(ical_fold(line) for line in lines)+"\r\n").encode("utf-8")
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         # Submitted URLs are never placed in request logs.
@@ -499,12 +595,60 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.reply(200, {"status": "ok"}) if self.path == "/health" else self.reply(404, {"error": "Not found."})
+        match=re.fullmatch(r"/calendar/([0-9a-f]{64})\.ics",self.path)
+        if not match:
+            self.reply(200, {"status": "ok"}) if self.path == "/health" else self.reply(404, {"error": "Not found."})
+            return
+        if not CALENDAR_SLOTS.acquire(blocking=False):
+            self.reply(429,{"error":"Calendar busy."})
+            return
+        try:
+            digest=calendar_digest(match[1])
+            rows=sync_sql("SELECT events::text,revision,updated_at::text FROM public.meal_calendar_feeds WHERE read_digest=$1 AND active",[digest])
+            if not rows:
+                self.reply(404,{"error":"Calendar not found or revoked."})
+                return
+            row=rows[0]
+            data=dinner_ical(json.loads(row["events"]),digest,int(row["revision"]),datetime.fromisoformat(row["updated_at"]))
+            self.send_response(200)
+            self.send_header("Content-Type","text/calendar; charset=utf-8")
+            self.send_header("Content-Length",str(len(data)))
+            self.send_header("Cache-Control","private, no-store")
+            self.send_header("X-Robots-Tag","noindex, nofollow")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.end_headers()
+            self.wfile.write(data)
+        except Exception:
+            self.reply(503,{"error":"Calendar temporarily unavailable."})
+        finally:
+            CALENDAR_SLOTS.release()
 
     def do_OPTIONS(self):
-        self.reply(204 if self.path in ("/import", "/sync", "/email-subscription") and self.headers.get("Origin") == SITE_ORIGIN else 403)
+        self.reply(204 if self.path in ("/import", "/sync", "/email-subscription", "/calendar") and self.headers.get("Origin") == SITE_ORIGIN else 403)
 
     def do_POST(self):
+        if self.path=="/calendar":
+            if self.headers.get("Origin")!=SITE_ORIGIN:
+                self.reply(403,{"error":"Open Family Fuel to publish dinners."})
+                return
+            if not CALENDAR_SLOTS.acquire(blocking=False):
+                self.reply(429,{"error":"Calendar busy."})
+                return
+            try:
+                self.connection.settimeout(15)
+                size=int(self.headers.get("Content-Length","0"))
+                if not 0<size<=CALENDAR_LIMIT:
+                    self.reply(413,{"error":"Calendar too large."})
+                    return
+                status,body=calendar_result(json.loads(self.rfile.read(size)),self.client_address[0])
+                self.reply(status,body)
+            except (ValueError,UnicodeError):
+                self.reply(400,{"error":"Invalid calendar request."})
+            except Exception:
+                self.reply(503,{"error":"Calendar temporarily unavailable."})
+            finally:
+                CALENDAR_SLOTS.release()
+            return
         if self.path == "/email-subscription":
             if self.headers.get("Origin") != SITE_ORIGIN:
                 self.reply(403, {"error": "Open Family Fuel to manage email."})
