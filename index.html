@@ -58,6 +58,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 .leftover-panel{margin:12px 0}.leftover-panel>p,.leftover-row p{font-size:14px;color:var(--muted)}.leftover-row{border-top:1px solid var(--line);padding:13px 0}.leftover-row h4{font:700 18px/1.2 Georgia;margin:5px 0}.leftover-row p{margin:6px 0}.leftover-row small{color:var(--muted);font-size:12px}.leftover-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.leftover-actions .btn{min-height:44px}.leftover-note{background:var(--sage);border-radius:9px;padding:9px;font-size:13px!important;overflow-wrap:anywhere;color:var(--ink)!important}.leftover-panel summary{min-height:44px;cursor:pointer;padding:10px 0;font-weight:650}.leftover-panel a{color:var(--green)}
 .package-row{padding:12px 0;border-top:1px solid var(--line)}.package-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.package-heading small,.package-row p{color:var(--muted);font-size:13px;margin:4px 0}.package-row progress{width:100%;height:10px;accent-color:var(--green)}.package-panel{min-width:0;overflow-wrap:anywhere}
 .season-panel{min-width:0;overflow-wrap:anywhere}.season-panel>p,.occasion-row p{font-size:14px;color:var(--muted)}.occasion-row{border-top:1px solid var(--line);padding:12px 0}.occasion-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.occasion-heading small{color:var(--muted)}.occasion-ideas>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.occasion-ideas .link{text-align:left;min-height:44px;min-width:0;overflow-wrap:anywhere}.occasion-ideas .btn{flex-shrink:0;min-height:44px}
+.family-share-check{display:flex;align-items:center;gap:9px;min-height:44px}.family-share-check input{width:20px;height:20px;accent-color:var(--green)}.calendar-feed{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;overflow-wrap:anywhere}.calendar-feed input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px}.calendar-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.calendar-share-actions .btn{min-height:44px;flex:1 1 auto}.calendar-feed p{font-size:13px}.agenda-actions .btn{flex:1 1 120px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -3527,6 +3528,7 @@ function persistState() {
   const status = document.getElementById('saveStatus');
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(storedPlan()));
+    if(calendarMeta?.revision>0)void publishDinnerCalendar(false);
     status.textContent = 'Saved on this device · ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   } catch (error) {
     status.textContent = 'Browser storage unavailable; use Export groceries.';
@@ -3591,7 +3593,7 @@ function weeklyDraftView() {
     <span class="eyebrow">YOUR NEXT WEEK · READY TO REVIEW</span><h3>${weekLabel(plan.week)}</h3>
     <p>${plan.researched?'From the published weekly email menu, with quantities adapted for your household.':'Prepared automatically for your household.'} Your current plan stays untouched until you start this one.</p>${researchPlan?.week===plan.week&&researchPlan.market===emailMarket()&&dinnerSlots()===5&&lunchSlots()===4?`<button class="link" onclick="switchResearchDraft()">${plan.researched?'Use personalized recipe-library draft instead':'Use published email menu instead'}</button>`:''}
     <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
-    <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button><button class="link" onclick="copyWeeklyMenu(true)">Copy proposed menu</button></div>
+    <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button><button class="link" onclick="openFamilyCalendar(true)">Share proposed menu</button></div>
     ${tasteDraftNotes(plan)}<details class="draft-details" ${calendarEvents(plan.week,7).length?'open':''}><summary>Seasonal &amp; holiday ideas · ${calendarSeason(plan.week)}</summary>${holidayPanel(plan)}</details>${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
     <details class="draft-details"><summary>How this menu works together</summary>${nutritionStory(nutritionData(plan),false)}</details><details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
       <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
@@ -3645,12 +3647,104 @@ function activeAgenda(){
  return '<section class="panel agenda-panel"><span class="eyebrow">THE WEEK AT A GLANCE</span><h3>Your dinner schedule</h3>'+
  (feature?'<div class="agenda-feature"><div class="agenda-feature-image">'+editorialMedia(feature.meal)+'</div><div><span class="nutri-kicker">'+(today?(today.done?'TODAY · MADE':'ON TODAY’S MENU'):'NEXT PLANNED DINNER · '+esc(feature.date.label))+'</span><h4>'+esc(feature.meal.name)+'</h4><small>'+esc(feature.meal.time||'')+'</small><div class="agenda-feature-actions">'+(feature.done?'<button class="btn light" onclick="openRecipe('+feature.index+')">View recipe</button>':agendaDinnerAction(feature))+'<button class="link" onclick="agendaJump(&quot;meal-card-'+feature.index+'&quot;)">Meal details</button></div></div></div>'+photoCredit(feature.meal):'<p>No upcoming dinner is scheduled in this active plan. You can still open any of the planned recipes below.</p>')+
  '<div class="agenda-list">'+a.entries.map(e=>'<div class="agenda-row"><div class="agenda-day"><strong>'+esc(e.date?.day||'—')+'</strong><small>'+esc(e.date?.label||'Unscheduled')+'</small></div><button class="agenda-name" onclick="agendaJump(&quot;meal-card-'+e.index+'&quot;)">'+esc(e.meal.name)+'<small>'+esc(e.meal.time||'')+(e.done?' · Made':'')+'</small></button>'+agendaDinnerAction(e)+'</div>').join('')+'</div>'+
- '<div class="agenda-lunch-summary"><span><strong>'+a.lunches.filter(x=>x.done).length+'/'+a.lunches.length+'</strong> lunches made</span><button class="link" onclick="agendaJump(&quot;weekly-lunches&quot;)">Quick lunches</button></div><div class="agenda-actions"><button class="btn outline" onclick="copyWeeklyMenu(false)">Copy weekly menu</button><button class="btn light" onclick="setView(&quot;coach&quot;)">Nutrition</button></div></section>';
+ '<div class="agenda-lunch-summary"><span><strong>'+a.lunches.filter(x=>x.done).length+'/'+a.lunches.length+'</strong> lunches made</span><button class="link" onclick="agendaJump(&quot;weekly-lunches&quot;)">Quick lunches</button></div><div class="agenda-actions"><button class="btn" onclick="copyFamilyCalendar(false)">Copy dinner calendar</button><button class="btn outline" onclick="openFamilyCalendar(false)">Share menu</button><button class="btn light" onclick="setView(&quot;coach&quot;)">Nutrition</button></div></section>';
 }
 function weeklyMenuText(plan=null){
  const a=weekAgenda(plan),clean=x=>String(x||'').replace(/\s+/g,' ').trim();
  return ['Family Fuel · '+weekLabel(a.week),calendarSeason(a.week)+' menu',...calendarEvents(a.week,7).map(e=>fullDate.format(weekDate(e.date))+' · '+e.name),'','DINNERS · serves '+familyCount(),...a.entries.map(e=>(e.date?e.date.day+' '+e.date.label:'Unscheduled')+' — '+clean(e.meal.name)), '', 'QUICK LUNCHES · serves '+lunchCount(),...a.lunches.map(l=>clean(l.name)),...(validLeftovers(plan).length?['','COOK ONCE, USE TWICE',...validLeftovers(plan).map(c=>leftoverDateLabel(c.cookDate)+' — cook '+usMeasures(c.rawLine)+' extra; reserve '+usWeight(c.cookedGrams,true)+' cooked '+c.food+' for '+leftoverDateLabel(c.useDate)+' '+clean(c.lunchName))]:[])].join('\n');
 }
+// Minimal share snapshots and opt-in subscription, independent of encrypted household sync.
+const CALENDAR_META='familyFuel.dinnerCalendar.v1',CALENDAR_ORIGIN='https://family-fuel-recipe-import.onrender.com';
+let calendarMeta=readCalendarMeta(),calendarBusy=false,calendarPending=false,familyShareDraft=false;
+function readCalendarMeta(){
+ try{const m=JSON.parse(localStorage.getItem(CALENDAR_META)||'null');return m&&/^[0-9a-f]{64}$/.test(m.owner)&&/^[0-9a-f]{64}$/.test(m.read)&&m.owner!==m.read&&Number.isInteger(m.revision)&&m.revision>=0&&typeof m.snapshot==='string'?m:null;}catch{return null;}
+}
+function familyDinnerTitle(meal){
+ const clean=v=>String(v??'').replace(/\s+/g,' ').trim(),name=clean(meal.name);
+ const sides=[...new Set(mealSides(meal).map(x=>clean(x.side.name)))].filter(x=>x&&!name.toLowerCase().includes(x.toLowerCase()));
+ return (name+(sides.length?' + '+sides.join(', '):'')).slice(0,360);
+}
+function familyCalendarText(plan=null,includeLunch=false,remaining=false,today=dateKey(new Date())){
+ const a=weekAgenda(plan),dates=new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'});
+ const dinners=a.entries.filter(e=>!remaining||!e.date||e.date.key>=today);
+ const lines=[(plan?'Proposed ':'')+(includeLunch?'Family meal calendar':'Family dinner calendar'),'Week of '+weekLabel(a.week),''];
+ if(!dinners.length)lines.push('No further dinners scheduled this week.');
+ for(const e of dinners)lines.push((e.date?dates.format(weekDate(e.date.key)):'Date to be confirmed')+' — '+familyDinnerTitle(e.meal));
+ if(includeLunch&&a.lunches.length)lines.push('','Quick lunches (days flexible)',...a.lunches.map(l=>'• '+String(l.name).replace(/\s+/g,' ').trim()));
+ return lines.join('\n');
+}
+function familyCalendarEvents(){
+ if(!localStorage.getItem(STORAGE_KEY))return [];
+ const a=weekAgenda(),entries=a.entries;
+ if(entries.some(e=>!e.date)||new Set(entries.map(e=>e.date.key)).size!==entries.length)return [];
+ return entries.map(e=>({date:e.date.key,title:familyDinnerTitle(e.meal)}));
+}
+function calendarUrl(meta=calendarMeta){return meta&&meta.revision>0?CALENDAR_ORIGIN+'/calendar/'+meta.read+'.ics':'';}
+function saveCalendarMeta(m){try{if(m)localStorage.setItem(CALENDAR_META,JSON.stringify(m));else localStorage.removeItem(CALENDAR_META);calendarMeta=m;return true;}catch{return false;}}
+function randomCalendarKey(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');}
+function calendarStatus(message){const node=document.getElementById('calendar-feed-status');if(node)node.textContent=message;}
+function renderCalendarControls(){
+ const node=document.getElementById('calendar-feed-controls');if(node)node.innerHTML=calendarControls();
+}
+function calendarControls(){
+ const meta=calendarMeta,url=calendarUrl(),dirty=meta&&JSON.stringify(familyCalendarEvents())!==meta.snapshot;
+ return '<section class="calendar-feed"><h4>Google Calendar subscription</h4><p>Read-only all-day dinner events, including selected sides. No lunches, addresses, nutrition, groceries, guests or household sync keys. Anyone with the link can read the published menu; share it only with family. Google may take hours or longer to refresh.</p>'+
+ (url?'<label>Subscription URL<input id="calendar-feed-url" type="url" readonly value="'+esc(url)+'"></label><div class="calendar-share-actions"><button class="btn" onclick="copyCalendarUrl()">Copy calendar link</button><button class="btn outline" onclick="publishDinnerCalendar(true)" '+(calendarBusy?'disabled':'')+'>Update feed</button></div><p class="form-help">'+(dirty?'Local menu differs from last publication. Update to publish now.':'Last published menu matches this device.')+' Only the current active week is included. Previous weeks may disappear on refresh.</p>':'<button class="btn" onclick="enableDinnerCalendar()" '+(calendarBusy?'disabled':'')+'>'+(meta?'Retry publishing':'Enable dinner calendar feed')+'</button>')+
+ (meta?'<button class="link" onclick="revokeDinnerCalendar()" '+(calendarBusy?'disabled':'')+'>Stop sharing &amp; revoke link</button>':'')+'<p id="calendar-feed-status" class="form-help" role="status"></p><p class="form-help">Manage the feed from this device. After a saved menu changes here, the app attempts to publish automatically; reopen sharing to retry if offline. Keep this browser’s storage. Losing it can prevent revocation. Google Calendar: on a computer, Other calendars → + → From URL.</p></section>';
+}
+async function calendarRequest(body){
+ const response=await fetch(CALENDAR_ORIGIN+'/calendar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store'});
+ const result=await response.json();if(!response.ok)throw Error(result.error||'Calendar temporarily unavailable.');return result;
+}
+async function enableDinnerCalendar(){
+ if(calendarBusy||!localStorage.getItem(STORAGE_KEY))return;
+ if(!familyCalendarEvents().length){calendarStatus('Schedule dated dinners before publishing.');return;}
+ if(!calendarMeta){
+  if(!confirm('Publish this active dinner menu and future saved changes on this device to a secret calendar link? Anyone with the link can read it. No other household information is published.'))return;
+  try{const m={owner:randomCalendarKey(),read:randomCalendarKey(),revision:0,snapshot:''};if(!saveCalendarMeta(m))throw Error('Storage unavailable');}catch{calendarStatus('Secure storage is unavailable. No calendar was published.');return;}
+ }
+ await publishDinnerCalendar(true);
+}
+async function publishDinnerCalendar(force=false){
+ const meta=calendarMeta;if(!meta||!localStorage.getItem(STORAGE_KEY))return;
+ const events=familyCalendarEvents(),snapshot=JSON.stringify(events);
+ if(!events.length){if(force)calendarStatus('The current dinner dates need review. Existing feed unchanged.');return;}
+ if(calendarBusy){calendarPending=true;return;}
+ if(!force&&snapshot===meta.snapshot)return;
+ calendarBusy=true;renderCalendarControls();calendarStatus('Publishing dinner calendar…');
+ try{
+  const result=await calendarRequest({action:'publish',owner:meta.owner,read:meta.read,revision:meta.revision,create:meta.revision===0,events});
+  if(result.status!=='published'||!Number.isInteger(result.revision)||result.revision<1)throw Error('Invalid publication response.');
+  if(!saveCalendarMeta({...meta,revision:result.revision,snapshot}))throw Error('Publication succeeded but this browser could not save its revision. Keep your owner credentials and retry.');
+  calendarBusy=false;renderCalendarControls();calendarStatus('Calendar published. Google refreshes on its own schedule.');if(force)showToast('Dinner calendar published.');
+ }catch(e){calendarBusy=false;renderCalendarControls();calendarStatus(String(e.message||'Calendar unavailable. Try again.'));if(force)showToast('Calendar update not confirmed. Review sharing settings.');}
+ finally{calendarBusy=false;const pending=calendarPending;calendarPending=false;if(pending&&calendarMeta&&calendarMeta.revision>0&&calendarMeta.snapshot!==JSON.stringify(familyCalendarEvents()))void publishDinnerCalendar(false);}
+}
+async function revokeDinnerCalendar(){
+ if(calendarBusy||!calendarMeta||!confirm('Revoke the dinner calendar link? Subscribers will no longer be able to fetch it. Previously cached events may remain.'))return;
+ const meta=calendarMeta;calendarBusy=true;renderCalendarControls();
+ try{const result=await calendarRequest({action:'revoke',owner:meta.owner});if(result.status!=='revoked')throw Error('Revocation not confirmed.');if(!saveCalendarMeta(null))throw Error('Link revoked, but local storage could not be cleared.');calendarBusy=false;calendarPending=false;renderCalendarControls();calendarStatus('Link revoked.');showToast('Calendar link revoked.');}
+ catch(e){calendarBusy=false;renderCalendarControls();calendarStatus(String(e.message||'Revocation not confirmed.'));}
+}
+async function copyCalendarUrl(){
+ const url=calendarUrl();if(!url)return;
+ try{await navigator.clipboard.writeText(url);showToast('Calendar link copied.');}
+ catch{const el=document.getElementById('calendar-feed-url');if(el){el.focus();el.select();el.setSelectionRange(0,el.value.length);}calendarStatus('Link selected. Use the Copy menu.');}
+}
+async function copyFamilyCalendar(draft=false){
+ if(draft?!weeklyDraft:!localStorage.getItem(STORAGE_KEY))return;
+ try{await navigator.clipboard.writeText(familyCalendarText(draft?weeklyDraft:null));showToast('Dinner calendar copied. Paste into your family chat.');}
+ catch{openFamilyCalendar(draft);const status=document.getElementById('family-share-status');if(status)status.textContent='Clipboard unavailable. Select all, then use the Copy menu.';}
+}
+function openFamilyCalendar(draft=false){
+ if(draft?!weeklyDraft:!localStorage.getItem(STORAGE_KEY))return;
+ familyShareDraft=!!draft;const plan=draft?weeklyDraft:null,m=document.getElementById('modal');
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><span class="eyebrow">JUST THE MEALS</span><h3>Share meal calendar</h3><p>Copy a clean menu into your family chat, or subscribe to the active dinners in a calendar app.</p><label class="family-share-check"><input type="checkbox" id="family-share-lunches" onchange="refreshFamilyCalendar()"> Include quick lunches</label>'+(!draft?'<label class="family-share-check"><input type="checkbox" id="family-share-remaining" onchange="refreshFamilyCalendar()"> Today and later only</label>':'')+'<label>Meal calendar text<textarea id="family-share-text" class="shopping-copy-text" rows="10" aria-label="Meal calendar text" spellcheck="false">'+esc(familyCalendarText(plan))+'</textarea></label><div class="calendar-share-actions"><button class="btn" onclick="copyFamilyCalendarPreview()">Copy meal calendar</button><button class="btn outline" onclick="selectFamilyCalendarText()">Select all</button>'+(typeof navigator.share==='function'?'<button class="btn light" onclick="shareFamilyCalendarText()">Share…</button>':'')+'</div><p id="family-share-status" role="status" class="form-help">Edits to this text do not change the meal plan.</p>'+(!draft?'<div id="calendar-feed-controls">'+calendarControls()+'</div>':'<p class="form-help">Calendar subscriptions publish the active plan only. Start this plan first to update your feed.</p>')+'</div></div>';m.classList.remove('hide');
+}
+function refreshFamilyCalendar(){const el=document.getElementById('family-share-text');if(el)el.value=familyCalendarText(familyShareDraft?weeklyDraft:null,!!document.getElementById('family-share-lunches')?.checked,!!document.getElementById('family-share-remaining')?.checked);}
+function selectFamilyCalendarText(){const el=document.getElementById('family-share-text');if(el){el.focus();el.select();el.setSelectionRange(0,el.value.length);}}
+async function copyFamilyCalendarPreview(){const el=document.getElementById('family-share-text');if(!el||!el.value.trim())return;try{await navigator.clipboard.writeText(el.value);showToast('Meal calendar copied.');}catch{selectFamilyCalendarText();const status=document.getElementById('family-share-status');if(status)status.textContent='Text selected. Use the Copy menu.';}}
+async function shareFamilyCalendarText(){const value=document.getElementById('family-share-text')?.value;if(!value||typeof navigator.share!=='function')return;try{await navigator.share({text:value});}catch(e){if(e?.name!=='AbortError')showToast('Share unavailable. Use Copy meal calendar.');}}
 async function copyWeeklyMenu(draft=false){
  const plan=draft?weeklyDraft:null;if(draft&&!plan||!draft&&!localStorage.getItem(STORAGE_KEY))return;
  const value=weeklyMenuText(plan);
@@ -6125,6 +6219,7 @@ loadState();
 if (!refreshWeeklyDraft()) render();
 readEmailLink();
 fetchWeeklySales();fetchResearchPlan();if(syncMeta?.revision>0)syncNow();
+if(calendarMeta?.revision>0)void publishDinnerCalendar(false);
 window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();fetchResearchPlan();syncNow();});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {refreshWeeklyDraft();fetchResearchPlan();syncNow();}
