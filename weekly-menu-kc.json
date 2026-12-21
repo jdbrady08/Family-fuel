@@ -1,0 +1,195 @@
+{
+  "market": "64119",
+  "published": "2026-12-21",
+  "week": "2026-12-23",
+  "dinners": [
+    {
+      "name": "Lemon chicken, sweet potatoes and broccoli",
+      "desc": "Winter sheet-pan dinner with vitamin A-rich sweet potatoes and broccoli.",
+      "time": "45 min",
+      "cuisine": "American",
+      "dayOffset": 0,
+      "serves": 7,
+      "ingredients": [
+        "3 lb boneless chicken thighs",
+        "3 lb sweet potatoes",
+        "2 lb broccoli",
+        "3 tbsp olive oil",
+        "2 lemons",
+        "4 cloves garlic",
+        "1 tsp salt",
+        "1 tsp black pepper"
+      ],
+      "steps": [
+        "Heat oven to 425°F. Cut sweet potatoes into 1-inch cubes and toss with 1 tbsp oil. Roast 15 minutes.",
+        "Toss chicken with remaining oil, lemon juice, minced garlic, salt and pepper. Add chicken and broccoli to pan.",
+        "Roast another 25–30 minutes until chicken reaches 165°F and vegetables are tender."
+      ]
+    },
+    {
+      "name": "Herb-roasted turkey breast with potatoes and green beans",
+      "desc": "Optional Christmas dinner with lean protein and winter vegetables.",
+      "time": "2 hr",
+      "cuisine": "American",
+      "dayOffset": 2,
+      "serves": 7,
+      "ingredients": [
+        "5 lb bone-in turkey breast",
+        "3 lb potatoes",
+        "2 lb green beans",
+        "3 tbsp olive oil",
+        "2 tsp dried thyme",
+        "2 tsp dried rosemary",
+        "4 cloves garlic",
+        "1 tsp salt",
+        "1 tsp black pepper"
+      ],
+      "steps": [
+        "Heat oven to 325°F. Rub turkey with 2 tbsp oil, herbs, garlic, salt and pepper.",
+        "Roast until thickest part reaches 165°F, about 90–150 minutes depending on size. Rest 15 minutes.",
+        "Cut potatoes into wedges, toss with remaining oil and roast on separate pan until tender; allow 60–75 minutes at 325°F. Steam green beans 6–8 minutes."
+      ]
+    },
+    {
+      "name": "Black bean and beef taco bowls",
+      "desc": "Fiber, iron and vitamin C in a colorful rice bowl.",
+      "time": "35 min",
+      "cuisine": "Mexican",
+      "dayOffset": 3,
+      "serves": 7,
+      "ingredients": [
+        "2 lb lean ground beef",
+        "3 cans black beans (15 oz each)",
+        "2 cups dry brown rice",
+        "3 bell peppers",
+        "1 onion",
+        "2 tbsp chili powder",
+        "2 tsp cumin",
+        "1 cup plain Greek yogurt",
+        "2 limes"
+      ],
+      "steps": [
+        "Cook rice according to package directions.",
+        "Brown beef with chopped onion and peppers until beef reaches 160°F. Add spices and drained beans; simmer 10 minutes.",
+        "Serve over rice with yogurt and lime."
+      ]
+    },
+    {
+      "name": "Lemon salmon with lentils and cabbage",
+      "desc": "Omega-3-rich fish with fiber-rich lentils and winter cabbage.",
+      "time": "40 min",
+      "cuisine": "Mediterranean",
+      "dayOffset": 5,
+      "serves": 7,
+      "ingredients": [
+        "2.5 lb salmon fillets",
+        "2 cups dry lentils",
+        "1 large cabbage",
+        "3 carrots",
+        "3 tbsp olive oil",
+        "2 lemons",
+        "2 tsp dried oregano",
+        "1 tsp salt"
+      ],
+      "steps": [
+        "Simmer rinsed lentils in water until tender, about 25 minutes; drain.",
+        "Heat oven to 400°F. Toss sliced cabbage and carrots with 2 tbsp oil and roast 25–30 minutes.",
+        "Brush salmon with remaining oil, lemon and oregano. Roast separately 12–18 minutes until 145°F. Serve with lentils and vegetables."
+      ]
+    },
+    {
+      "name": "White bean, spinach and tomato soup",
+      "desc": "Warming plant-forward soup with beans, greens and whole-grain toast.",
+      "time": "30 min",
+      "cuisine": "Italian",
+      "dayOffset": 6,
+      "serves": 7,
+      "ingredients": [
+        "4 cans white beans (15 oz each)",
+        "2 cans diced tomatoes (14.5 oz each)",
+        "6 cups low-sodium broth",
+        "10 oz spinach",
+        "3 carrots",
+        "1 onion",
+        "4 cloves garlic",
+        "2 tbsp olive oil",
+        "2 tsp Italian seasoning",
+        "7 slices whole-grain bread"
+      ],
+      "steps": [
+        "Sauté chopped onion and carrots in oil for 7 minutes. Add garlic and seasoning.",
+        "Add drained beans, tomatoes and broth; simmer 15 minutes.",
+        "Stir in spinach until wilted. Serve with toasted bread."
+      ]
+    }
+  ],
+  "lunches": [
+    {
+      "name": "Tuna and white bean lemon toast",
+      "desc": "Quick pantry lunch with protein and fiber.",
+      "time": "10 min",
+      "serves": 4,
+      "ingredients": [
+        "2 cans light tuna (5 oz each)",
+        "1 can white beans (15 oz)",
+        "1 lemon",
+        "2 tbsp olive oil",
+        "8 slices whole-grain bread"
+      ],
+      "steps": [
+        "Drain tuna and beans. Mash together with lemon juice and oil.",
+        "Toast bread and divide mixture among slices."
+      ]
+    },
+    {
+      "name": "Turkey and cabbage wraps",
+      "desc": "Crunchy quick lunch using safely chilled leftover turkey.",
+      "time": "10 min",
+      "serves": 4,
+      "ingredients": [
+        "12 oz cooked turkey breast",
+        "4 whole-wheat tortillas",
+        "2 cups shredded cabbage",
+        "1/2 cup plain Greek yogurt",
+        "1 tbsp mustard"
+      ],
+      "steps": [
+        "Mix yogurt and mustard. Spread over tortillas.",
+        "Add sliced turkey and cabbage, roll and serve. Use turkey refrigerated within two hours of cooking and within 3–4 days, or thaw previously frozen turkey in the refrigerator."
+      ]
+    },
+    {
+      "name": "Egg and spinach sandwiches",
+      "desc": "Choline-rich eggs and leafy greens.",
+      "time": "15 min",
+      "serves": 4,
+      "ingredients": [
+        "8 eggs",
+        "2 cups spinach",
+        "8 slices whole-grain bread",
+        "1/4 cup plain Greek yogurt",
+        "1 tbsp mustard"
+      ],
+      "steps": [
+        "Hard-boil eggs until yolks are firm, cool and peel.",
+        "Chop eggs and mix with yogurt and mustard. Layer with spinach on bread."
+      ]
+    },
+    {
+      "name": "Black bean and cheese quesadillas",
+      "desc": "Fast fiber-rich skillet lunch.",
+      "time": "10 min",
+      "serves": 4,
+      "ingredients": [
+        "1 can black beans (15 oz)",
+        "4 whole-wheat tortillas",
+        "1 cup shredded cheddar",
+        "1/2 cup salsa"
+      ],
+      "steps": [
+        "Drain and mash beans. Divide beans and cheese over tortillas and fold.",
+        "Cook in a skillet over medium heat 2–3 minutes per side until cheese melts. Serve with salsa."
+      ]
+    }
+  ]
+}
