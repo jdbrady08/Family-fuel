@@ -1,0 +1,45 @@
+name: Dinner calendar feed checks
+on:
+  push:
+    branches: [main]
+    paths: [recipe_import.py, .github/workflows/calendar.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate calendar format and credential separation
+        run: |
+          python3 - <<'PY'
+          import recipe_import as r
+          from datetime import datetime, timezone
+          from unittest.mock import patch
+          items=[{"date":"2026-12-25","title":"Roast turkey, carrots; potatoes"},{"date":"2026-12-26","title":"Café dinner " + "é"*90}]
+          digest=r.calendar_digest("a"*64)
+          feed=r.dinner_ical(items,digest,2,datetime(2026,12,21,12,tzinfo=timezone.utc))
+          assert feed.startswith(b"BEGIN:VCALENDAR\r\n")
+          assert feed.endswith(b"END:VCALENDAR\r\n")
+          assert b"DTSTART;VALUE=DATE:20261225\r\n" in feed
+          assert b"DTEND;VALUE=DATE:20261226\r\n" in feed
+          assert b"SUMMARY:Roast turkey\\, carrots\\; potatoes" in feed
+          assert b"TRANSP:TRANSPARENT" in feed
+          assert all(len(line)<=75 for line in feed.split(b"\r\n"))
+          assert "é"*90 in feed.decode().replace("\r\n ","")
+          updated=r.dinner_ical([dict(items[0],title="Changed dinner")],digest,3,datetime.now(timezone.utc))
+          uid=lambda v: next(line for line in v.split(b"\r\n") if line.startswith(b"UID:"))
+          assert uid(feed)==uid(updated)
+          for bad in [[{"date":"2026-02-30","title":"Dinner"}],[{"date":"2026-12-25","title":"Dinner\r\nATTENDEE:bad"}],items+[items[0]]]:
+              try: r.calendar_events(bad)
+              except ValueError: pass
+              else: raise AssertionError("invalid event accepted")
+          with patch.object(r,"sync_allow",return_value=True),patch.object(r,"sync_sql",return_value=[{"revision":"1"}]) as sql:
+              code,result=r.calendar_result({"action":"publish","owner":"a"*64,"read":"b"*64,"revision":0,"create":True,"events":items},"test")
+              assert code==200 and result["revision"]==1
+              assert sql.call_args.args[1][:2]==[r.calendar_digest("a"*64),r.calendar_digest("b"*64)]
+              assert r.calendar_result({"action":"publish","owner":"a"*64,"read":"a"*64,"revision":0,"create":True,"events":items},"test")[0]==400
+              assert r.calendar_result({"action":"revoke","owner":"a"*64},"test")[1]["status"]=="revoked"
+          print("Calendar formatting, stable UIDs, input validation and credential separation passed.")
+          PY
