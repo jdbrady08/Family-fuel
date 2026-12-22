@@ -59,6 +59,7 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 .package-row{padding:12px 0;border-top:1px solid var(--line)}.package-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.package-heading small,.package-row p{color:var(--muted);font-size:13px;margin:4px 0}.package-row progress{width:100%;height:10px;accent-color:var(--green)}.package-panel{min-width:0;overflow-wrap:anywhere}
 .season-panel{min-width:0;overflow-wrap:anywhere}.season-panel>p,.occasion-row p{font-size:14px;color:var(--muted)}.occasion-row{border-top:1px solid var(--line);padding:12px 0}.occasion-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.occasion-heading small{color:var(--muted)}.occasion-ideas>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.occasion-ideas .link{text-align:left;min-height:44px;min-width:0;overflow-wrap:anywhere}.occasion-ideas .btn{flex-shrink:0;min-height:44px}
 .family-share-check{display:flex;align-items:center;gap:9px;min-height:44px}.family-share-check input{width:20px;height:20px;accent-color:var(--green)}.calendar-feed{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;overflow-wrap:anywhere}.calendar-feed input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px}.calendar-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.calendar-share-actions .btn{min-height:44px;flex:1 1 auto}.calendar-feed p{font-size:13px}.agenda-actions .btn{flex:1 1 120px}
+.schedule-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}.schedule-day>strong,.schedule-day>label:first-of-type,.schedule-day>label:last-of-type{grid-column:1/-1}.schedule-day label{display:block;font-size:13px;min-width:0}.schedule-day input,.schedule-day select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px}.schedule-summary{padding:12px 0}.schedule-summary-row{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:8px 0}.schedule-summary-row small{display:block;color:var(--muted);overflow-wrap:anywhere}.schedule-summary .btn{min-height:44px}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -780,7 +781,7 @@ function weeklyNutrients(selected) {
   const dinners = meals.map((meal, index) => dinnerNutrients(meal, index, selected));
   const lunches = lunchSelection.map((_, slot) => lunchNutrients(slot, selected));
   return nutrientTargets.map((_, axis) =>
-    dinners.reduce((sum, meal) => sum + meal[axis], 0) +
+    dinners.reduce((sum, meal,i) => sum + meal[axis]*dinnerAttendance(meals[i]), 0) +
     lunches.reduce((sum, meal) => sum + meal[axis] * (household.configured&&!existingHousehold||localStorage.getItem(householdKey)?lunchCount()/familyCount():0.5), 0)
   );
 }
@@ -901,7 +902,7 @@ function nutritionData(plan=null){
  const rows=[];
  dinners.forEach((m,i)=>{
   const values=dinnerNutrients(m,draft?-1:i,selected),extra=draft?nutrientTargets.map(()=>0):additionNutrients('d:'+i,selected);
-  rows.push({kind:'dinner',index:i,name:m.name,day:m.day,values,weighted:values,extra,partial:Boolean(m.nutritionPartial||m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))),diversity:recipeDiversity(m)});
+  rows.push({kind:'dinner',index:i,name:m.name,day:m.day,values,weighted:values.map(v=>v*dinnerAttendance(m)),extra:extra.map(v=>v*dinnerAttendance(m)),partial:Boolean(m.nutritionPartial||m.imported||(!m.portions&&m.ingredients.some(line=>!Object.hasOwn(dinnerPortions,line)))),diversity:recipeDiversity(m)});
  });
  lunches.forEach((id,i)=>{
   const values=draft?estimateNutrients(lunchPortions[id]):lunchNutrients(i,selected),extra=draft?nutrientTargets.map(()=>0):additionNutrients('l:'+i,selected);
@@ -1089,7 +1090,7 @@ function useBrowseRecipe(kind,id,index){
 function legacyRecipeView(){return `<section class="panel"><h3>Family favorites &amp; ratings</h3><button class="btn light" onclick="setView('tastes')">Manage family tastes</button></section>${importPanel()}${classicsView()}${quickLunchView()}${libraryView()}${catalogView()}<div class="section-head"><div><h3>Recipe collection</h3><p>Complete dinner recipes scaled for your household</p></div></div><div class="panel">${meals.map((m,i)=>`<div class="lunch">${recipePhoto(m)}<div style="flex:1"><h4>${esc(m.name)}</h4><p>${esc(m.time)} · ${esc(m.cuisine)}</p></div><button class="btn light" onclick="openRecipe(${i})">Open</button></div>`).join('')}</div><div class="note">Cooking temperatures and times are included in the steps. Use a food thermometer for doneness; poultry 165°F, fish 145°F and whole cuts/ground meats according to safe handling guidance.</div>`}
 
 function render(){document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===current))}
-function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${familyCount()}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3>${m.steps?.length?`<button class="btn cook-start" onclick="startCooking(&quot;dinner&quot;,${i},true)">Start cooking</button>`:''}${photoCredit(m)}${leftoverDinnerNote(i)}<div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,familyCount()/7).map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ul></div></div>${(m.researchWeek||m.classic&&m.steps?.length) ? `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ol>${m.imported?importedNutritionView(m):''}<p>Adapt batch size and cooking time to your household; check doneness.</p>` : m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
+function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="pill">${m.cuisine} · SERVES ${dinnerServings(m)}</span><h3 style="font:700 27px Georgia;margin:12px 0">${esc(m.name)}</h3>${m.steps?.length?`<button class="btn cook-start" onclick="startCooking(&quot;dinner&quot;,${i},true)">Start cooking</button>`:''}${photoCredit(m)}${leftoverDinnerNote(i)}<div class="recipe">${recipePhoto(m)}<div><b>Ingredients</b><ul>${householdLines(m.ingredients,dinnerServings(m)/7).map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ul></div></div>${(m.researchWeek||m.classic&&m.steps?.length) ? `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ol>${m.imported?importedNutritionView(m):''}<p>Adapt batch size and cooking time to your household; check doneness.</p>` : m.imported ? sourceLink(m) + importedNutritionView(m) + '<p>Review quantities and follow the source cooking directions.</p>' : `<h4>Method</h4><ol>${m.steps.map(x=>`<li>${esc(usMeasures(x))}</li>`).join('')}</ol>`}<p style="font-size:12px;color:var(--muted)">${m.imported ? 'Imported recipe · partial nutrient data' : `${m.cost ? `Estimated cost: ${m.cost}. ` : ''}${m.tags.length ? `Nutrient tags: ${m.tags.join(' · ')}.` : ''}`}</p>${mealSides(m).length ? `<h4>Sides for this dinner</h4><ul>${mealSides(m).map(({side,portions}) => `<li>${side.name} · ${portions} × ${side.portion} per person. ${side.method}</li>`).join('')}</ul>` : ''}
 ${m.nutritionNote?'<p class="note">'+esc(m.nutritionNote)+'</p>':''}${nutritionDinnerNote(m,i,additions)}${pairedAdditionsView('d:'+i)}
 ${additions.some(rec => additionTarget(rec) === 'd:'+i) ? `<details><summary>Meal nutrition with additions</summary><ul>${nutrientTargets.map(([name,target],axis) => `<li>${name} · ${Math.round(dinnerNutrients(m,i)[axis]/target*100)}% daily reference</li>`).join('')}</ul></details>` : ''}
 <button class="btn light" onclick="openSideSelector(${i})">Add side</button> <button class="btn" onclick="markEaten(${i})">${eaten[i]?'✓ Confirmed eaten':'Mark as eaten'}</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
@@ -1107,7 +1108,7 @@ async function keepCookingScreenAwake(){
 }
 function startCooking(kind,id,planned){
  const r=cookRecipe(kind,id,planned);if(!r||!Array.isArray(r.steps)||!r.steps.length){showToast('Follow the original recipe directions for this meal.');return;}
- const count=kind==='dinner'?familyCount():lunchCount(),factor=count/(kind==='dinner'?7:4);
+ const count=kind==='dinner'?(planned?dinnerServings(r):familyCount()):lunchCount(),factor=count/(kind==='dinner'?7:4);
  const link=planned?validLeftovers().find(x=>kind==='dinner'?x.d===id:x.l===id):null;
  if(link&&kind==='lunch'&&(lunchDone[id]||!link.reservedOn||dateKey(new Date())!==link.useDate)){showToast(lunchDone[id]?'This reserved lunch is already marked made.':'Confirm the reserved food and use it on the planned lunch day, or unlink the pairing.');return;}
  const ingredients=householdLines(r.ingredients||[],factor),steps=r.steps.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim());
@@ -3436,7 +3437,7 @@ function holidayPanel(plan=null){
 function chooseHolidayDinner(id,slot,date){
  const p=weeklyDraft,r=dinnerCatalog[id],old=p?.meals[slot],event=p&&calendarEvents(p.week,7).find(x=>x.date===date);
  if(!p||!r||!old||old.queueKey||!event||old.date!==shortDate.format(weekDate(date))||old.day!==['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(date).getDay()]||p.meals.some(m=>m.name===r.name)||tasteDislikes(r).length)return;
- const next={...p,meals:p.meals.map((m,i)=>i===slot?{...r,day:old.day,date:old.date,scheduledOffset:Math.round((weekDate(date)-weekDate(p.week))/86400000)}:m),leftoverLinks:[],packageImproved:false,pairingImprovements:0};
+ const next={...p,meals:p.meals.map((m,i)=>i===slot?{...r,day:old.day,date:old.date,plannedServings:old.plannedServings,scheduleMode:old.scheduleMode,scheduleNote:old.scheduleNote,scheduledOffset:Math.round((weekDate(date)-weekDate(p.week))/86400000)}:m),leftoverLinks:[],packageImproved:false,pairingImprovements:0};
  const before=nutritionData(p).score,after=nutritionData(next).score;
  if(!confirm('Replace '+old.name+' on '+shortDate.format(weekDate(date))+' with '+r.name+'? Estimated coverage '+formatCoverage(before)+' → '+formatCoverage(after)+'. Review changed groceries and reapprove any leftover pairings.'))return;
  weeklyDraft={...next,score:after};render();showToast('Holiday dinner selected in draft.');
@@ -3454,7 +3455,76 @@ function rotationScore(kind,recipe,week,previousNames=[]){
  if(localStorage.getItem(STORAGE_KEY)&&distance>0&&distance<=limit&&!seen.has(weekStart)&&previousNames.some(n=>tasteKey(kind,n)===current)){newest=Math.min(newest,distance);count++;}
  return count?-(newest<=7?2:newest<=14?1:.5)-Math.min(1.5,(count-1)*.5):.35;
 }
-function draftWeek(week, previousMeals, previousLunches) {
+// Private day-by-day constraints are stored by week, separate from shared calendar titles.
+const FAMILY_SCHEDULE_KEY='familyFuel.daySchedule.v1';
+function readFamilySchedule(){
+ try{const rows=JSON.parse(localStorage.getItem(FAMILY_SCHEDULE_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&validWeekKey(x.week)&&Array.isArray(x.days)&&x.days.length===7&&x.days.every(d=>d&&['auto','home','busy','guests','away'].includes(d.mode)&&Number.isInteger(d.servings)&&d.servings>=1&&d.servings<=30&&typeof d.note==='string'&&d.note.length<=120)).slice(-26):[];}catch{return [];}
+}
+function scheduleRules(week){return readFamilySchedule().find(x=>x.week===week)?.days||Array.from({length:7},()=>({mode:'auto',servings:familyCount(),note:''}));}
+function scheduleOffset(m,week){if(Number.isInteger(m.scheduledOffset)&&m.scheduledOffset>=0&&m.scheduledOffset<=6)return m.scheduledOffset;return Array.from({length:7},(_,i)=>i).find(i=>shortDate.format(weekDate(week,i))===m.date&&['SUN','MON','TUE','WED','THU','FRI','SAT'][weekDate(week,i).getDay()]===m.day)??-1;}
+function quickDinnerMinutes(r){const t=String(r.time||'').toLowerCase();if(/hr|hour/.test(t))return Infinity;const nums=t.match(/\d+/g);return nums?.length?Math.max(...nums.map(Number)):Infinity;}
+function adaptSchedule(plan,days=scheduleRules(plan.week)){
+ if(days.every(d=>d.mode==='auto'&&d.servings===familyCount()&&!d.note))return plan;
+ const eligible=days.map((d,i)=>({d,i})).filter(x=>x.d.mode!=='away');
+ if(!eligible.length)return {...plan,scheduleWarning:'At least one home dinner is required by the current planner. Edit the schedule before starting this week.'};
+ const preferred=eligible.filter(x=>x.d.mode!=='auto'),auto=eligible.filter(x=>x.d.mode==='auto');
+ const desired=Math.min(eligible.length,Math.max(plan.meals.length,preferred.length));
+ const offsets=[...preferred,...auto].slice(0,desired).sort((a,b)=>a.i-b.i);
+ let pool=[...plan.meals],selected=[],used=new Set(pool.map(m=>m.name));
+ // Keep scheduled imports; do not silently drop one when fewer nights are available.
+ if(pool.filter(m=>m.queueKey).length>offsets.length)return {...plan,scheduleWarning:'Not enough home nights for queued imported recipes. Review your schedule.'};
+ // Assign busy nights first, using existing quick recipes when possible.
+ for(const {d,i} of [...offsets].sort((a,b)=>Number(b.d.mode==='busy')-Number(a.d.mode==='busy')||a.i-b.i)){
+  let index=-1;
+  if(d.mode==='busy')index=pool.findIndex(m=>quickDinnerMinutes(m)<=30);
+  if(index<0&&d.mode!=='busy')index=pool.findIndex(m=>scheduleOffset(m,plan.week)===i);
+  let meal=index>=0?pool.splice(index,1)[0]:null;
+  if(!meal&&d.mode==='busy'){
+   // Busy evening is an explicit schedule constraint; preserve queued imports for other slots.
+   const remaining=offsets.length-selected.length-1,queued=pool.filter(m=>m.queueKey).length;
+   const candidates=dinnerCatalog.filter(m=>quickDinnerMinutes(m)<=30&&!used.has(m.name)&&!tasteDislikes(m).length);
+   if(queued<=remaining&&candidates.length){
+    const ranks=candidates.map(m=>({m,rank:coverageScore(weeklyCoverage(mainDinnerNutrients(m)))+saleValue(m.ingredients)+seasonalFit(m,plan.week)+tasteWeight('dinner',m,plan.week)})).sort((a,b)=>b.rank-a.rank);
+    meal=ranks[0].m;used.add(meal.name);
+    // Replace one unqueued dinner rather than inadvertently expanding the number of meals.
+    const remove=pool.findIndex(m=>!m.queueKey);if(remove>=0)pool.splice(remove,1);
+   }
+  }
+  if(!meal&&pool.length){const k=pool.findIndex(m=>m.queueKey);meal=pool.splice(k>=0?k:0,1)[0];}
+  if(!meal){
+   const candidates=dinnerCatalog.filter(m=>!used.has(m.name)&&!tasteDislikes(m).length);
+   const ranked=candidates.map(m=>({m,rank:coverageScore(weeklyCoverage(mainDinnerNutrients(m)))+saleValue(m.ingredients)+seasonalFit(m,plan.week)+tasteWeight('dinner',m,plan.week)})).sort((a,b)=>b.rank-a.rank);
+   meal=ranked[0]?.m;if(meal)used.add(meal.name);
+  }
+  if(meal)selected.push({...meal,scheduledOffset:i,plannedServings:d.servings,scheduleMode:d.mode,scheduleNote:d.note});
+ }
+ if(pool.some(m=>m.queueKey))return {...plan,scheduleWarning:'A queued imported recipe could not be scheduled. Review your home nights.'};
+ const next={...plan,meals:scheduleDinners(selected.sort((a,b)=>a.scheduledOffset-b.scheduledOffset),plan.week),leftoverLinks:[],packageImproved:false,pairingImprovements:0,scheduleAdjusted:true};
+ return {...next,score:nutritionData(next).score};
+}
+function draftWeek(week,previousMeals,previousLunches){return adaptSchedule(draftWeekBase(week,previousMeals,previousLunches));}
+function openFamilySchedule(){
+ if(!household.configured)return;
+ if(!weeklyDraft){const week=dateKey(weekDate(weekStart,7));weeklyDraft=draftWeek(week,meals,lunchSelection);render();}
+ const p=weeklyDraft,rules=scheduleRules(p.week),m=document.getElementById('modal');
+ const labels={auto:'Flexible',home:'Dinner at home',busy:'Busy · prefer 30 min or less',guests:'Guests',away:'Eating out / away'};
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>Plan the family week</h3><p>'+esc(weekLabel(p.week))+' · Changes apply to the proposed menu, not the active week. Choose home nights, busy nights and actual dinner portions. Flexible nights fill the remaining slots.</p><form onsubmit="saveFamilySchedule(event)">'+rules.map((d,i)=>'<div class="schedule-day"><strong>'+esc(new Intl.DateTimeFormat('en-US',{weekday:'long',month:'short',day:'numeric'}).format(weekDate(p.week,i)))+'</strong><label>Evening '+(i+1)+'<select name="mode'+i+'">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(k===d.mode?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Dinner servings '+(i+1)+'<input name="servings'+i+'" type="number" min="1" max="30" required value="'+d.servings+'"></label><label>Private note '+(i+1)+'<input name="note'+i+'" maxlength="120" placeholder="Optional: dance, guests…" value="'+esc(d.note)+'"></label></div>').join('')+'<p class="form-help">An away night excludes dinner. Busy-night recipe times are estimates. A serving is a portion, not an individual nutrition prescription. Notes never appear in the shared calendar.</p><button class="btn" type="submit">Apply to proposed menu</button></form></div></div>';m.classList.remove('hide');
+}
+function saveFamilySchedule(event){
+ event.preventDefault();if(!weeklyDraft)return;
+ const f=new FormData(event.currentTarget),week=weeklyDraft.week,days=Array.from({length:7},(_,i)=>({mode:String(f.get('mode'+i)),servings:Number(f.get('servings'+i)),note:String(f.get('note'+i)||'').trim().slice(0,120)}));
+ if(days.some(d=>!['auto','home','busy','guests','away'].includes(d.mode)||!Number.isInteger(d.servings)||d.servings<1||d.servings>30)||days.every(d=>d.mode==='away')){showToast('Keep at least one home dinner and valid serving counts.');return;}
+ if(validLeftovers(weeklyDraft).length&&!confirm('Changing the schedule clears proposed leftover reservations. Review and approve them again.'))return;
+ const base=draftWeekBase(week,meals,lunchSelection),next=adaptSchedule(base,days);
+ if(next.scheduleWarning){showToast(next.scheduleWarning);return;}
+ if(!storeCollection(FAMILY_SCHEDULE_KEY,[...readFamilySchedule().filter(x=>x.week!==week),{week,days}].slice(-26)))return;
+ weeklyDraft=next;closeModal();render();showToast('Proposed menu adapted to your family schedule.');
+}
+function familyScheduleSummary(plan){
+ const rules=scheduleRules(plan.week),agenda=weekAgenda(plan);
+ return '<section class="schedule-summary"><h4>Family week</h4>'+rules.map((d,i)=>{const key=dateKey(weekDate(plan.week,i)),e=agenda.entries.find(x=>x.date?.key===key);return '<div class="schedule-summary-row"><strong>'+esc(shortDate.format(weekDate(plan.week,i)))+'</strong><div>'+esc(e?e.meal.name:d.mode==='away'?'Eating out / away':'No planned dinner')+'<small>'+esc(e?dinnerServings(e.meal)+' servings'+(d.mode==='busy'?' · busy evening':''):d.mode==='away'?'No dinner groceries':'Flexible')+(d.note?' · '+esc(d.note):'')+'</small></div></div>';}).join('')+(plan.scheduleWarning?'<p class="form-help">'+esc(plan.scheduleWarning)+'</p>':'')+'<button class="btn outline" onclick="openFamilySchedule()">Edit family schedule</button><p class="form-help">Coverage reflects estimated household attendance; guest portions do not increase household nutrient coverage. Individual attendance is unknown.</p></section>';
+}
+function draftWeekBase(week, previousMeals, previousLunches) {
   const research=researchDraft(week);if(research)return research;
   if(localTexas()&&dinnerSlots()===5&&lunchSlots()===4&&week==='2026-12-09') return {week,meals:publishedDec9.map(m=>({...m})),lunchSelection:[0,1,2,3].map(i=>publishedLunchStart+i),score:0,priorities:[],importKeys:[],published:true};
 
@@ -3582,7 +3652,7 @@ function draftCoverage(plan){
 }
 function draftRecipeCard(m){
  const matches=matchedSales(m.ingredients);
- return '<article class="draft-recipe">'+editorialMedia(m)+'<div class="draft-recipe-body">'+photoCredit(m)+'<span class="eyebrow">'+esc(m.day)+' · '+esc(m.date)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.time)+' · '+esc(m.cuisine)+'</p><p>'+esc(usMeasures(m.desc))+'</p>'+nutritionDinnerNote(m)+(matches.length?'<p class="deal-note">Possible sale match: '+esc(matches.map(o=>o.term).join(', '))+'</p>':'')+'<details><summary>Ingredients &amp; recipe</summary><ul>'+householdLines(m.ingredients,familyCount()/7).map(i=>'<li>'+esc(usMeasures(i))+'</li>').join('')+'</ul>'+(m.steps?.length?'<ol>'+m.steps.map(i=>'<li>'+esc(usMeasures(i))+'</li>').join('')+'</ol>':'<p>See recipe source after starting the plan.</p>')+'</details></div></article>';
+ return '<article class="draft-recipe">'+editorialMedia(m)+'<div class="draft-recipe-body">'+photoCredit(m)+'<span class="eyebrow">'+esc(m.day)+' · '+esc(m.date)+'</span><h4>'+esc(m.name)+'</h4><p>'+esc(m.time)+' · '+esc(m.cuisine)+'</p><p>'+esc(usMeasures(m.desc))+'</p>'+nutritionDinnerNote(m)+(matches.length?'<p class="deal-note">Possible sale match: '+esc(matches.map(o=>o.term).join(', '))+'</p>':'')+'<details><summary>Ingredients &amp; recipe</summary><ul>'+householdLines(m.ingredients,dinnerServings(m)/7).map(i=>'<li>'+esc(usMeasures(i))+'</li>').join('')+'</ul>'+(m.steps?.length?'<ol>'+m.steps.map(i=>'<li>'+esc(usMeasures(i))+'</li>').join('')+'</ol>':'<p>See recipe source after starting the plan.</p>')+'</details></div></article>';
 }
 function weeklyDraftView() {
   if (!weeklyDraft) return '';
@@ -3594,7 +3664,7 @@ function weeklyDraftView() {
     <p>${plan.researched?'From the published weekly email menu, with quantities adapted for your household.':'Prepared automatically for your household.'} Your current plan stays untouched until you start this one.</p>${researchPlan?.week===plan.week&&researchPlan.market===emailMarket()&&dinnerSlots()===5&&lunchSlots()===4?`<button class="link" onclick="switchResearchDraft()">${plan.researched?'Use personalized recipe-library draft instead':'Use published email menu instead'}</button>`:''}
     <div class="review-stats"><div><strong>${plan.meals.length}</strong><small>Dinners</small></div><div><strong>${plan.lunchSelection.length}</strong><small>Quick lunches</small></div><div><strong>${groceries.length}</strong><small>Grocery items</small></div></div>
     <div class="review-actions"><button class="btn" onclick="startWeeklyPlan()">Start this plan</button><button class="btn outline" onclick="document.getElementById('draft-details').open=true;document.getElementById('draft-details').scrollIntoView({block:'start',behavior:'smooth'})">Review menu &amp; groceries</button><button class="link" onclick="openFamilyCalendar(true)">Share proposed menu</button></div>
-    ${tasteDraftNotes(plan)}<details class="draft-details" ${calendarEvents(plan.week,7).length?'open':''}><summary>Seasonal &amp; holiday ideas · ${calendarSeason(plan.week)}</summary>${holidayPanel(plan)}</details>${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
+    ${familyScheduleSummary(plan)}${tasteDraftNotes(plan)}<details class="draft-details" ${calendarEvents(plan.week,7).length?'open':''}><summary>Seasonal &amp; holiday ideas · ${calendarSeason(plan.week)}</summary>${holidayPanel(plan)}</details>${plan.packageImproved?'<p class="form-help">A lunch was selected to use more of the same estimated grocery packages without reducing estimated nutrition, recognized variety or existing leftover opportunities.</p>':''}${plan.pairingImprovements>0?'<p class="form-help">Selected '+plan.pairingImprovements+' additional cook-once lunch opportunity(s) without lowering estimated coverage, recognized variety, preference rank or sale-lead score. Approve each pairing before grocery quantities change.</p>':''}<details class="draft-details" ${validLeftovers(plan).length?'open':''}><summary>Cook once, use twice · ${validLeftovers(plan).length} paired · ${leftoverSuggestions(plan).length} available</summary>${leftoverPanel(plan)}</details><details class="draft-details"><summary>Use up grocery packages</summary>${packagePanel(plan)}</details><small>${matched} possible sale matches · ${stockCovered} ingredients covered by inventory · total cost unknown · check package sizes and coupons.</small>
     <details class="draft-details"><summary>How this menu works together</summary>${nutritionStory(nutritionData(plan),false)}</details><details id="draft-details" class="draft-details"><summary>Full weekly plan</summary>
       <h4>Dinners · serves ${familyCount()}</h4><div class="draft-grid">${plan.meals.map(draftRecipeCard).join('')}</div>
       <h4>Quick lunches · serves ${lunchCount()}</h4><div class="draft-lunches">${plan.lunchSelection.map(i=>{const l=allLunches[i];return '<details><summary>'+esc(l[0])+' · '+esc(l[2])+'</summary><p>'+esc(usMeasures(l[1]))+'</p><ul>'+householdLines(lunchGroceries[i]||[],lunchCount()/4).map(x=>'<li>'+esc(usMeasures(x))+'</li>').join('')+'</ul></details>'}).join('')||'<p>No lunches planned.</p>'}</div>
@@ -3606,6 +3676,7 @@ function weeklyDraftView() {
 }
 function startWeeklyPlan() {
   if (!weeklyDraft || !household.configured) return;
+  if(weeklyDraft.scheduleWarning){showToast('Review the family schedule before starting.');return;}
   if(localStorage.getItem(STORAGE_KEY)&&(!confirm('Start the new week? Your current plan will be saved in History and the new grocery checklist will start fresh.')||!savePastWeek()))return;
   scheduledImports.push(...weeklyDraft.importKeys);
   weekStart = weeklyDraft.week;
@@ -3646,8 +3717,8 @@ function activeAgenda(){
  const feature=today||next;
  return '<section class="panel agenda-panel"><span class="eyebrow">THE WEEK AT A GLANCE</span><h3>Your dinner schedule</h3>'+
  (feature?'<div class="agenda-feature"><div class="agenda-feature-image">'+editorialMedia(feature.meal)+'</div><div><span class="nutri-kicker">'+(today?(today.done?'TODAY · MADE':'ON TODAY’S MENU'):'NEXT PLANNED DINNER · '+esc(feature.date.label))+'</span><h4>'+esc(feature.meal.name)+'</h4><small>'+esc(feature.meal.time||'')+'</small><div class="agenda-feature-actions">'+(feature.done?'<button class="btn light" onclick="openRecipe('+feature.index+')">View recipe</button>':agendaDinnerAction(feature))+'<button class="link" onclick="agendaJump(&quot;meal-card-'+feature.index+'&quot;)">Meal details</button></div></div></div>'+photoCredit(feature.meal):'<p>No upcoming dinner is scheduled in this active plan. You can still open any of the planned recipes below.</p>')+
- '<div class="agenda-list">'+a.entries.map(e=>'<div class="agenda-row"><div class="agenda-day"><strong>'+esc(e.date?.day||'—')+'</strong><small>'+esc(e.date?.label||'Unscheduled')+'</small></div><button class="agenda-name" onclick="agendaJump(&quot;meal-card-'+e.index+'&quot;)">'+esc(e.meal.name)+'<small>'+esc(e.meal.time||'')+(e.done?' · Made':'')+'</small></button>'+agendaDinnerAction(e)+'</div>').join('')+'</div>'+
- '<div class="agenda-lunch-summary"><span><strong>'+a.lunches.filter(x=>x.done).length+'/'+a.lunches.length+'</strong> lunches made</span><button class="link" onclick="agendaJump(&quot;weekly-lunches&quot;)">Quick lunches</button></div><div class="agenda-actions"><button class="btn" onclick="copyFamilyCalendar(false)">Copy dinner calendar</button><button class="btn outline" onclick="openFamilyCalendar(false)">Share menu</button><button class="btn light" onclick="setView(&quot;coach&quot;)">Nutrition</button></div></section>';
+ '<div class="agenda-list">'+a.entries.map(e=>'<div class="agenda-row"><div class="agenda-day"><strong>'+esc(e.date?.day||'—')+'</strong><small>'+esc(e.date?.label||'Unscheduled')+'</small></div><button class="agenda-name" onclick="agendaJump(&quot;meal-card-'+e.index+'&quot;)">'+esc(e.meal.name)+'<small>'+esc(e.meal.time||'')+' · serves '+dinnerServings(e.meal)+(e.done?' · Made':'')+'</small></button>'+agendaDinnerAction(e)+'</div>').join('')+'</div>'+
+ '<div class="agenda-lunch-summary"><span><strong>'+a.lunches.filter(x=>x.done).length+'/'+a.lunches.length+'</strong> lunches made</span><button class="link" onclick="agendaJump(&quot;weekly-lunches&quot;)">Quick lunches</button></div><div class="agenda-actions"><button class="btn" onclick="copyFamilyCalendar(false)">Copy dinner calendar</button><button class="btn outline" onclick="openFamilyCalendar(false)">Share menu</button><button class="btn light" onclick="openFamilySchedule()">Plan family week</button><button class="btn light" onclick="setView(&quot;coach&quot;)">Nutrition</button></div></section>';
 }
 function weeklyMenuText(plan=null){
  const a=weekAgenda(plan),clean=x=>String(x||'').replace(/\s+/g,' ').trim();
@@ -3855,7 +3926,7 @@ function applySmartSwap(choice){
  if((eaten[i]||old.imported||/leftover|reserve|reserved/i.test([old.name,old.desc,...(old.steps||[])].join(' '))||/leftover|reserve|reserved/i.test([next.name,next.desc,...(next.ingredients||[])].join(' ')))&&!confirm('Replace this dinner? Check any leftover dependencies or meals already made before continuing.'))return;
  const before=new Map(shoppingItems().map(row=>[row.key,row]));
  const dateOffset=Array.from({length:7},(_,n)=>n).find(n=>shortDate.format(weekDate(weekStart,n))===old.date);
- meals[i]={...next,ingredients:[...next.ingredients],sides:old.sides||[],day:old.day,date:old.date,...(Number.isInteger(dateOffset)?{scheduledOffset:dateOffset}:{})};
+ meals[i]={...next,ingredients:[...next.ingredients],sides:old.sides||[],day:old.day,date:old.date,plannedServings:old.plannedServings,scheduleMode:old.scheduleMode,scheduleNote:old.scheduleNote,...(Number.isInteger(dateOffset)?{scheduledOffset:dateOffset}:{})};
  delete eaten[i];
  const after=shoppingItems();
  // A larger or changed grocery quantity must not remain marked purchased/owned.
@@ -3922,15 +3993,15 @@ function rawShoppingItems(plan = null) {
   const planAssignments=plan?{}:groceryAssignments, planChecked=plan?{}:checked, planRemoved=plan?[]:removedGroceries;
   const links=validLeftovers(plan);
   const groups = [
-    ...planMeals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,familyCount()/7)})),
+    ...planMeals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,dinnerServings(meal)/7)})),
     ...planMeals.flatMap((meal, i) => mealSides(meal).map(({side, portions}) => ({
       id: 'side-' + i + '-' + side.id, name: meal.name + ' · ' + side.name,
       items: [side.grocery],
-      sideQuantity: {id: side.id, portions, portion: side.portion},
+      sideQuantity: {id: side.id, portions, portion: side.portion, servings:dinnerServings(meal)},
     }))),
     ...planLunches.map((i,l) => ({id: 'meal-5', name: allLunches[i][0], items: householdLines(lunchGroceries[i].filter(line=>!links.some(c=>c.l===l&&c.lunchLine===line)),lunchCount()/4)})),
     ...links.map(c=>({id:'reserve-'+c.d+'-'+c.l,name:c.dinnerName+' · reserve for '+c.lunchName,items:[c.rawLine]})),
-    ...planAdditions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:familyCount()/7)})),
+    ...planAdditions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:dinnerServings(planMeals[Number(additionTarget(rec).slice(2))])/7)})),
   ];
   const combined = new Map();
   for (const group of groups) {
@@ -3954,7 +4025,7 @@ function rawShoppingItems(plan = null) {
         const side = group.sideQuantity;
         const previous = item.sideQuantities.get(side.id);
         item.sideQuantities.set(side.id, {
-          portions: (previous?.portions || 0) + familyCount() * side.portions, portion: side.portion,
+          portions: (previous?.portions || 0) + side.servings * side.portions, portion: side.portion,
         });
       }
       if (amounts) {
@@ -5127,6 +5198,8 @@ function cuisinePreference(recipe){const terms=String(household.cuisines||'').to
 function dinnerSlots(){return Number.isInteger(household.dinners)&&household.dinners>=1&&household.dinners<=7?household.dinners:5;}
 function lunchSlots(){return Number.isInteger(household.lunches)&&household.lunches>=0&&household.lunches<=7?household.lunches:4;}
 function familyCount(){return household.adults+household.children;}
+function dinnerServings(m){return Number.isInteger(m?.plannedServings)&&m.plannedServings>=1&&m.plannedServings<=30?m.plannedServings:familyCount();}
+function dinnerAttendance(m){return Math.min(familyCount(),dinnerServings(m))/familyCount();}
 function lunchCount(){return household.lunch;}
 function localTexas(){return household.texas===true;}
 // US customary display; canonical weights remain unchanged for shopping and nutrition.
@@ -6079,7 +6152,7 @@ async function completeEmailLink(){
 // Opt-in encrypted cross-device sync. No personal records go into GitHub or the public menu feed.
 const SYNC_ENDPOINT='https://family-fuel-recipe-import.onrender.com/sync';
 const SYNC_META='familyFuel.sync.v1',SYNC_BACKUP='familyFuel.syncLocalBackup.v1';
-const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.packageSizes.v1','familyFuel.localDraftWeek'];
+const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.packageSizes.v1','familyFuel.daySchedule.v1','familyFuel.localDraftWeek'];
 function syncReadMeta(){
  try{const m=JSON.parse(localStorage.getItem(SYNC_META)||'null');return m&&/^[a-f0-9]{64}$/.test(m.key)&&Number.isInteger(m.revision)&&m.revision>=0&&typeof m.hash==='string'?m:null;}catch{return null;}
 }
