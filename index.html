@@ -1120,7 +1120,7 @@ function startCooking(kind,id,planned){
  if(link&&kind==='lunch'){const scaled=householdLines([link.lunchLine],factor)[0],at=ingredients.indexOf(scaled);if(at>=0)ingredients[at]=usWeight(link.cookedGrams,true)+' reserved cooked '+link.food+' (already prepared)';steps.unshift('Use the safely refrigerated reserved '+link.food+'. If serving hot, reheat to 165°F. Do not use it if storage was unsafe or uncertain.');}
  if(planned&&kind==='dinner')for(const {side,portions} of mealSides(meals[id])){ingredients.push(side.name+' · '+portions+' × '+side.portion+' per person');steps.push('Side: '+side.name+'. '+side.method);}
  if(planned)for(const rec of additions.filter(x=>additionTarget(x)===(kind==='dinner'?'d:':'l:')+id)){ingredients.push(...householdLines(additionShoppingLines(rec),factor));steps.push('Healthy addition: '+rec.add+'. '+rec.portion);}
- cookingSession={r,kind,id,planned,count,ingredients,steps,step:0,checked:new Set(),timerEnd:null,remaining:0,view:'ingredients',original:planned?(kind==='dinner'?meals[id]:lunchSelection[id]):null};
+ cookingSession={r,kind,id,planned,count,ingredients,steps,stockSession:Date.now()+'-'+Math.random().toString(36).slice(2,10),step:0,checked:new Set(),timerEnd:null,remaining:0,view:'ingredients',original:planned?(kind==='dinner'?meals[id]:lunchSelection[id]):null};
  renderCooking();keepCookingScreenAwake();
 }
 function cookCheck(i){if(!cookingSession)return;const set=cookingSession.checked;if(set.has(i))set.delete(i);else set.add(i);}
@@ -1148,14 +1148,12 @@ function finishCooking(){
  const c=cookingSession;if(!c)return;
  if(c.planned){const unchanged=c.kind==='dinner'?meals[c.id]===c.original:lunchSelection[c.id]===c.original;
   if(!unchanged){showToast('The plan changed. No meal was marked complete.');exitCooking(false);return;}
-  if(!confirm('Mark this planned meal as made?'))return;
-  if(c.kind==='dinner')eaten[c.id]=true;else lunchDone[c.id]=true;
-  persistState();
- }
- exitCooking(false);render();showToast(c.planned?'Meal marked as made.':'Cooking complete.');
+  if(!completePlannedMeal(c.kind,c.id,true)){showToast('Could not record meal completion. Try again.');return;}
+ }else if(!recordMealConsumption(c.kind,c.id,false,c.r,c.stockSession)){showToast('Could not record inventory use. Try again.');return;}
+ exitCooking(false);render();showToast(stockAutoMode()?'Meal complete · measured stock deducted.':'Meal complete · manual inventory mode.');
 }
 setInterval(tickCookingTimer,1000);
-function markEaten(i){eaten[i]=!eaten[i];persistState();showToast(eaten[i]?'Marked as eaten':'Eaten status removed');closeModal();render()}
+function markEaten(i){const made=!eaten[i];if(!completePlannedMeal('dinner',i,made))return;showToast(made?(stockAutoMode()?'Marked made · measured stock deducted':'Marked made'):'Made status removed; pantry not restocked');closeModal();render()}
 
 // Family Fuel v2: durable local state and real menu, recipe, coach and grocery actions.
 const STORAGE_KEY='familyFuel.v2';
@@ -3936,7 +3934,7 @@ function applySmartSwap(choice){
  for(const row of after){const previous=before.get(row.key);if(!previous||previous.label!==row.label){checked[row.key]=false;removedGroceries=removedGroceries.filter(k=>k!==row.key);}}
  smartSwapSession=null;persistState();closeModal();render();showToast('Dinner replaced. Nutrition and groceries recalculated.');
 }
-function toggleLunch(i,v){const c=validLeftovers().find(x=>x.l===i);if(v&&c&&(!c.reservedOn||dateKey(new Date())!==c.useDate)&&!confirm('This reservation is unconfirmed or not scheduled for today. Mark made only if you used safely prepared food.')){render();return;}lunchDone[i]=v;persistState();render()}
+function toggleLunch(i,v){const c=validLeftovers().find(x=>x.l===i);if(v&&c&&(!c.reservedOn||dateKey(new Date())!==c.useDate)&&!confirm('This reservation is unconfirmed or not scheduled for today. Mark made only if you used safely prepared food.')){render();return;}if(!completePlannedMeal('lunch',i,v)){render();return;}render()}
 const groceryStores = {
   walmart: {name: 'Walmart', url: 'https://www.walmart.com/cp/976759'},
   tomthumb: {name: 'Tom Thumb', url: 'https://www.tomthumb.com/'},
@@ -3991,23 +3989,24 @@ function groceryIngredient(line) {
 
 function defaultGroceryStore(term){return Object.keys(groceryStores).find(k=>groceryStores[k].name===household.store)||Object.keys(groceryStores)[0]||'tomthumb';}
 
-function rawShoppingItems(plan = null) {
+function rawShoppingItems(plan = null,remainingOnly=false) {
   const planMeals=plan?plan.meals:meals, planLunches=plan?plan.lunchSelection:lunchSelection, planAdditions=plan?[]:additions;
   const planAssignments=plan?{}:groceryAssignments, planChecked=plan?{}:checked, planRemoved=plan?[]:removedGroceries;
   const links=validLeftovers(plan);
   const groups = [
-    ...planMeals.map((meal, i) => ({id: 'meal-' + i, name: meal.name, items: householdLines(meal.ingredients,dinnerServings(meal)/7)})),
+    ...planMeals.map((meal, i) => ({id: 'meal-' + i, completed:!plan&&!!eaten[i], name: meal.name, items: householdLines(meal.ingredients,dinnerServings(meal)/7)})),
     ...planMeals.flatMap((meal, i) => mealSides(meal).map(({side, portions}) => ({
-      id: 'side-' + i + '-' + side.id, name: meal.name + ' · ' + side.name,
+      id: 'side-' + i + '-' + side.id, completed:!plan&&!!eaten[i], name: meal.name + ' · ' + side.name,
       items: [side.grocery],
       sideQuantity: {id: side.id, portions, portion: side.portion, servings:dinnerServings(meal)},
     }))),
-    ...planLunches.map((i,l) => ({id: 'meal-5', name: allLunches[i][0], items: householdLines(lunchGroceries[i].filter(line=>!links.some(c=>c.l===l&&c.lunchLine===line)),lunchCount()/4)})),
-    ...links.map(c=>({id:'reserve-'+c.d+'-'+c.l,name:c.dinnerName+' · reserve for '+c.lunchName,items:[c.rawLine]})),
-    ...planAdditions.map(rec => ({id: 'coach-' + rec.id, name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:dinnerServings(planMeals[Number(additionTarget(rec).slice(2))])/7)})),
+    ...planLunches.map((i,l) => ({id: 'meal-5', completed:!plan&&!!lunchDone[l], name: allLunches[i][0], items: householdLines(lunchGroceries[i].filter(line=>!links.some(c=>c.l===l&&c.lunchLine===line)),lunchCount()/4)})),
+    ...links.map(c=>({id:'reserve-'+c.d+'-'+c.l,completed:!plan&&!!eaten[c.d],name:c.dinnerName+' · reserve for '+c.lunchName,items:[c.rawLine]})),
+    ...planAdditions.map(rec => ({id: 'coach-' + rec.id, completed:!plan&&(additionTarget(rec).startsWith('l:')?!!lunchDone[Number(additionTarget(rec).slice(2))]:!!eaten[Number(additionTarget(rec).slice(2))]), name: additionLabel(additionTarget(rec)) + ' · ' + rec.add, items: householdLines(additionShoppingLines(rec),additionTarget(rec).startsWith('l:')?lunchCount()/4:dinnerServings(planMeals[Number(additionTarget(rec).slice(2))])/7)})),
   ];
   const combined = new Map();
   for (const group of groups) {
+    if(remainingOnly&&group.completed)continue;
     const occurrences = new Map();
     for (const line of group.items) {
       const {name, unit, amounts} = groceryIngredient(line);
@@ -4077,11 +4076,67 @@ function stockDateValid(d){return !d||(typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$
 // Receipt-origin lots retain their purchase facts even after remaining stock reaches zero.
 // Zero-quantity receipt lots serve as durable posting markers, not available inventory.
 function receiptOriginValid(p){return p&&typeof p.receiptId==='string'&&p.receiptId.length<=80&&Number.isInteger(p.line)&&p.line>=0&&p.line<100&&typeof p.rawName==='string'&&p.rawName.length<=140&&typeof p.name==='string'&&p.name.length<=120&&typeof p.store==='string'&&p.store.length<=100&&typeof p.market==='string'&&typeof p.date==='string'&&!!p.date&&stockDateValid(p.date)&&Number.isFinite(p.qty)&&p.qty>0&&p.qty<=1e7&&['lb','oz','count','cup','tbsp','tsp'].includes(p.unit)&&Number.isInteger(p.cents)&&p.cents>0&&p.cents<=10000000&&Number.isInteger(p.packs)&&p.packs>=1&&p.packs<=10000;}
-function stockValid(e){return e&&typeof e.id==='string'&&typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=120&&Number.isFinite(e.qty)&&(e.qty>0||e.qty===0&&receiptOriginValid(e.purchase))&&e.qty<=1e7&&Object.hasOwn(stockUnits,e.unit)&&stockPlaces.includes(e.place)&&stockDateValid(e.date)&&typeof e.note==='string'&&e.note.length<=240&&(!e.purchase||receiptOriginValid(e.purchase));}
+function consumptionMarkerValid(m){return m&&typeof m.key==='string'&&m.key.length<=1500&&typeof m.date==='string'&&!!m.date&&stockDateValid(m.date)&&typeof m.name==='string'&&m.name.length<=180&&Number.isInteger(m.lines)&&m.lines>=0&&typeof m.manual==='boolean';}
+function stockValid(e){return e&&typeof e.id==='string'&&typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=120&&Number.isFinite(e.qty)&&(e.qty>0||e.qty===0&&(receiptOriginValid(e.purchase)||consumptionMarkerValid(e.consumption)))&&e.qty<=1e7&&Object.hasOwn(stockUnits,e.unit)&&stockPlaces.includes(e.place)&&stockDateValid(e.date)&&typeof e.note==='string'&&e.note.length<=240&&(!e.purchase||receiptOriginValid(e.purchase))&&(!e.consumption||consumptionMarkerValid(e.consumption));}
 let kitchenStock=readCollection(STOCK_KEY).filter(stockValid);
 let stockFilter='All',stockEditorId=null;
 function stockHorizon(week){const today=dateKey(new Date());return week?([today,dateKey(weekDate(week,6))].sort()[1]):today;}
 function stockAvailable(week){const horizon=stockHorizon(week);return kitchenStock.filter(e=>e.qty>0&&(!e.date||e.date>=horizon)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id));}
+function stockAutoMode(){return household.stockMode!=='manual';}
+function setStockAutoMode(auto){
+ const next={...household,stockMode:auto?'auto':'manual'};
+ try{localStorage.setItem(householdKey,JSON.stringify(next));household=next;render();showToast(auto?'Automatic inventory deduction enabled.':'Manual inventory deduction enabled.');}
+ catch{showToast('Could not save inventory preference.');}
+}
+function mealStockLines(kind,id,r=null,planned=true,session=null){
+ if(!r)r=kind==='dinner'?meals[id]:tasteLunch(lunchSelection[id]);
+ if(!r)return [];
+ const factor=kind==='dinner'?(planned?dinnerServings(r):familyCount())/7:lunchCount()/4;
+ const link=planned?validLeftovers().find(x=>kind==='dinner'?x.d===id:x.l===id):null;
+ const lines=householdLines((r.ingredients||[]).filter(x=>!(link&&kind==='lunch'&&x===link.lunchLine)),factor);
+ // The extra raw batch is consumed once, at dinner, not again at the linked lunch.
+ if(link&&kind==='dinner')lines.push(link.rawLine);
+ if(planned&&kind==='dinner')for(const {side,portions} of mealSides(r)){
+  // Side catalog records a measured serving weight; use the exact grocery name only.
+  const p=groceryIngredient(side.grocery);if(!p.amounts&&side.grams>0&&p.name&&!/[,/]/.test(p.name))lines.push(side.grams*portions*dinnerServings(r)+' g '+p.name);
+  else if(p.amounts&&Object.hasOwn(stockUnits,p.unit))lines.push(...householdLines([side.grocery],portions*dinnerServings(r)));
+ }
+ if(planned)for(const rec of additions.filter(x=>additionTarget(x)===(kind==='dinner'?'d:':'l:')+id))lines.push(...householdLines(additionShoppingLines(rec),factor));
+ return lines;
+}
+function recordMealConsumption(kind,id,planned=true,r=null,sessionKey=''){
+ r=r||(kind==='dinner'?meals[id]:tasteLunch(lunchSelection[id]));if(!r)return false;
+ const key=planned?JSON.stringify([weekStart,kind,id,String(r.name).slice(0,180)]):'unplanned:'+sessionKey;
+ if(!planned&&!sessionKey)return false;
+ const current=readCollection(STOCK_KEY).filter(stockValid);
+ if(current.some(e=>e.consumption?.key===key)){kitchenStock=current;return true;}
+ const manual=!stockAutoMode(),today=dateKey(new Date()),pool=current.filter(e=>e.qty>0&&(!e.date||e.date>=today)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.id.localeCompare(b.id)).map(e=>({...e,remaining:e.qty*stockUnits[e.unit][1]}));
+ let used=0;
+ if(!manual)for(const line of mealStockLines(kind,id,r,planned)){
+  const p=groceryIngredient(line),need=p.amounts?.at(-1);
+  // Only measured compatible quantities. Do not guess weights from packages or count.
+  if(need>0&&Object.hasOwn(stockUnits,p.unit)&&stockTake(pool,stockIngredientKey(p.name),p.unit,need)>1e-8)used++;
+ }
+ const updated=new Map(pool.map(e=>[e.id,Math.max(0,e.remaining/stockUnits[e.unit][1])]));
+ const next=current.flatMap(e=>{
+  if(!updated.has(e.id))return [e];
+  const qty=updated.get(e.id);if(qty<=1e-8)return e.purchase?[{...e,qty:0}]:[];
+  return [{...e,qty}];
+ });
+ // Atomically save the deduction and its idempotency marker in the same stock collection.
+ next.push({id:'meal-use-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),name:'Completed meal record',qty:0,unit:'count',place:'Pantry',date:'',note:'',consumption:{key,date:today,name:String(r.name).slice(0,180),lines:used,manual}});
+ if(!next.every(stockValid)||!storeCollection(STOCK_KEY,next))return false;
+ kitchenStock=next;
+ return true;
+}
+function completePlannedMeal(kind,id,made){
+ const flags=kind==='dinner'?eaten:lunchDone;
+ if(made&&!flags[id]){
+  if(!recordMealConsumption(kind,id,true))return false;
+ }
+ // Undoing a completion does not magically return cooked food to the pantry.
+ flags[id]=!!made;persistState();return true;
+}
 function stockPool(week){return stockAvailable(week).map(e=>({...e,remaining:e.qty*stockUnits[e.unit][1]}));}
 function stockFormat(v){return Number(v.toFixed(4)).toString();}
 function stockMeasure(v,u){return usMeasures(stockFormat(v)+' '+stockUnitLabel(u));}
@@ -4105,7 +4160,7 @@ function stockApply(rows,week){
    return {...row,originalLabel:row.label,label:covered?row.name+' — covered by stock':row.name+' — buy '+parts.join(' + '),stockCredit:credit,inventoryCovered:covered,manualRemoved:row.removed,removed:row.removed||covered,remainingQuantities:remaining.filter(x=>x.high>1e-8).map(x=>[x.u,[x.low,x.high]])};
  });
 }
-function shoppingItems(plan=null){return stockApply(rawShoppingItems(plan),plan?.week||weekStart);}
+function shoppingItems(plan=null){return stockApply(rawShoppingItems(plan,!plan),plan?.week||weekStart);}
 function stockRecipeEvidence(recipe,others=[],week=weekStart){
  const pool=stockPool(week),consume=(r,credit)=>{
    let sum=0;const names=new Set();
@@ -4124,7 +4179,7 @@ function setStockFilter(value){if(value==='All'||stockPlaces.includes(value)){st
 function stockView(){
  const today=dateKey(new Date()),soon=dateKey(weekDate(today,3)),shown=kitchenStock.filter(e=>e.qty>0&&(stockFilter==='All'||e.place===stockFilter)).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.name.localeCompare(b.name));
  const dated=kitchenStock.filter(e=>e.qty>0&&e.date&&e.date<=soon);
- return '<section class="panel kitchen-panel"><span class="eyebrow">YOUR KITCHEN</span><h3>Pantry &amp; freezer</h3><p>Record what you have, use older stock first, and buy only what your weekly plan still needs.</p><div class="kitchen-actions"><button class="btn" onclick="openStockEditor()">Add inventory</button><button class="btn outline" onclick="openReceiptInbox()">From receipts</button><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shopping list</button></div><div class="kitchen-stats">'+stockPlaces.map(p=>'<button class="btn outline" onclick="setStockFilter(&quot;'+p+'&quot;)">'+p+' · '+kitchenStock.filter(e=>e.qty>0&&e.place===p).length+'</button>').join('')+'<button class="btn light" onclick="setStockFilter(&quot;All&quot;)">All</button></div>'+(dated.length?'<p class="note">'+dated.length+' item(s) with a review date today, overdue, or within three days. Check condition and storage before using; a date is not a safety guarantee.</p>':'')+'<h4>'+esc(stockFilter)+' inventory</h4>'+(shown.length?shown.map(e=>'<article class="stock-row"><div><strong>'+esc(e.name)+'</strong><p>'+esc(stockMeasure(e.qty,e.unit))+' · '+esc(e.place)+'</p>'+(e.date?'<small>'+ (e.date<today?'Review date passed: ':e.date<=soon?'Review soon: ':'Review by: ')+esc(e.date)+'</small>':'<small>No review date set</small>')+(e.purchase?'<small>Receipt · '+esc(e.purchase.store)+' · '+esc(e.purchase.date)+' · '+priceMoney(e.purchase.cents)+' originally paid</small>':'')+(e.note?'<p>'+esc(e.note)+'</p>':'')+'</div><div class="stock-row-actions"><button class="btn light" onclick="openStockEditor(&quot;'+esc(e.id)+'&quot;)">Edit / use</button><button class="link" onclick="removeStock(&quot;'+esc(e.id)+'&quot;)">Remove</button></div></article>').join(''):'<p>No items here yet. Add a few things you already have, such as frozen chicken or rice.</p>')+'<p class="note">Reviewed receipts add measured purchase batches; edit / use to record actual remaining quantities. No stock is consumed automatically when a meal is marked made. Update amounts after use and before starting a new week. Credits are estimates, not reservations or food-safety determinations. Review dates earlier than the end of the plan are excluded from automatic deductions.</p></section>';
+ return '<section class="panel kitchen-panel"><span class="eyebrow">YOUR KITCHEN</span><h3>Pantry &amp; freezer</h3><p>Record what you have, use older stock first, and buy only what your weekly plan still needs.</p><div class="kitchen-actions"><button class="btn" onclick="openStockEditor()">Add inventory</button><button class="btn outline" onclick="openReceiptInbox()">From receipts</button><button class="btn light" onclick="setView(&quot;shopping&quot;)">Shopping list</button></div><div class="kitchen-stats">'+stockPlaces.map(p=>'<button class="btn outline" onclick="setStockFilter(&quot;'+p+'&quot;)">'+p+' · '+kitchenStock.filter(e=>e.qty>0&&e.place===p).length+'</button>').join('')+'<button class="btn light" onclick="setStockFilter(&quot;All&quot;)">All</button></div>'+(dated.length?'<p class="note">'+dated.length+' item(s) with a review date today, overdue, or within three days. Check condition and storage before using; a date is not a safety guarantee.</p>':'')+'<label class="family-share-check"><input type="checkbox" '+(stockAutoMode()?'checked':'')+' onchange="setStockAutoMode(this.checked)"> Automatically deduct inventory when meals are made</label><h4>'+esc(stockFilter)+' inventory</h4>'+(shown.length?shown.map(e=>'<article class="stock-row"><div><strong>'+esc(e.name)+'</strong><p>'+esc(stockMeasure(e.qty,e.unit))+' · '+esc(e.place)+'</p>'+(e.date?'<small>'+ (e.date<today?'Review date passed: ':e.date<=soon?'Review soon: ':'Review by: ')+esc(e.date)+'</small>':'<small>No review date set</small>')+(e.purchase?'<small>Receipt · '+esc(e.purchase.store)+' · '+esc(e.purchase.date)+' · '+priceMoney(e.purchase.cents)+' originally paid</small>':'')+(e.note?'<p>'+esc(e.note)+'</p>':'')+'</div><div class="stock-row-actions"><button class="btn light" onclick="openStockEditor(&quot;'+esc(e.id)+'&quot;)">Edit / use</button><button class="link" onclick="removeStock(&quot;'+esc(e.id)+'&quot;)">Remove</button></div></article>').join(''):'<p>No items here yet. Add a few things you already have, such as frozen chicken or rice.</p>')+'<p class="note">Reviewed receipts add measured purchase batches; edit / use to record actual remaining quantities. By default, marking a meal made deducts compatible measured ingredients from available stock, oldest review date first. Unmeasured or unmatched ingredients are skipped. Edit actual balances if needed. Undoing a meal does not restore consumed food; re-marking the same meal does not deduct twice. Credits are estimates, not reservations or food-safety determinations. Review dates earlier than the end of the plan are excluded from automatic deductions.</p></section>';
 }
 function openStockEditor(id=null,groceryIndex=null){
  const existing=kitchenStock.find(e=>e.id===id),row=Number.isInteger(groceryIndex)?shoppingItems()[groceryIndex]:null;
@@ -5387,7 +5442,7 @@ function welcomeView(){
 function openHousehold(){const first=!household.configured;const m=document.getElementById('modal');m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()">×</button><span class="eyebrow">'+(first?'STEP 1 OF 2 · YOUR HOUSEHOLD':'YOUR HOUSEHOLD')+'</span><h3>'+(first?'Who are we cooking for?':'Household settings')+'</h3><p>'+(first?'Confirm a few details to get your first menu. You can change them anytime.':'Update your servings, grocery stores and preferences.')+'</p><form class="household-form" onsubmit="saveHousehold(event)"><div class="form-pair"><label>Adults <input name="adults" type="number" min="1" max="15" required value="'+household.adults+'"></label><label>Children <input name="children" type="number" min="0" max="15" required value="'+household.children+'"></label></div><label>Lunch servings <input name="lunch" type="number" min="1" max="20" required value="'+household.lunch+'"></label><label>ZIP code (for local grocery research and email) <input name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" value="'+esc(household.zip||'')+'"></label><label>Primary grocery store <input name="store" list="retailerNames" maxlength="60" required value="'+esc(household.store)+'"></label><datalist id="retailerNames">'+storeOptions()+'</datalist><label>Second store (optional) <input name="store2" list="retailerNames" maxlength="60" value="'+esc(preferredStores()[1]||'')+'"></label><label>Third store (optional) <input name="store3" list="retailerNames" maxlength="60" value="'+esc(preferredStores()[2]||'')+'"></label><p class="form-help">Choose a grocery chain or type your local store.</p><label><input name="texas" type="checkbox" '+(localTexas()?'checked':'')+'> Use Trophy Club Tom Thumb weekly deals (only if shopping at that location)</label><details class="form-options" '+(first?'':'open')+'><summary>Meal counts &amp; optional preferences</summary><div class="form-options-fields"><label>Dinners per week <input name="dinners" type="number" min="1" max="7" required value="'+dinnerSlots()+'"></label><label>Lunches per week <input name="lunches" type="number" min="0" max="7" required value="'+lunchSlots()+'"></label><label>Children’s ages (optional) <input name="ages" maxlength="80" value="'+esc(household.ages||'')+'"></label><label>Weekly grocery budget (optional) <input name="budget" type="number" min="0" max="10000" value="'+esc(household.budget||'')+'"></label><label>Favorite cuisines (optional) <input name="cuisines" maxlength="150" value="'+esc(household.cuisines||'')+'"></label><label>Dietary restrictions / allergies (notes only; not automatically screened) <input name="diet" maxlength="200" value="'+esc(household.diet||'')+'"></label></div></details><p class="form-help">Recipe quantities are approximate. Review ingredients and allergies. Settings stay local unless you enable sync.</p><button class="btn" type="submit">'+(first?'Continue to my menu':'Save household')+'</button></form></div></div>';m.classList.remove('hide');}
 function applyHouseholdStore(){const names=preferredStores();const url=name=>(kansasMarket()?({'Hy-Vee':'https://www.hy-vee.com/stores/1219','Walmart':'https://www.walmart.com/store/2442-kansas-city-mo'})[name]:null)||retailerCatalog.find(([n])=>n===name)?.[1]||'https://www.google.com/search?q='+encodeURIComponent(name+' grocery '+(household.zip||''));for(const k of Object.keys(groceryStores))delete groceryStores[k];if(localTexas()){groceryStores.walmart={name:'Walmart',url:url('Walmart')};groceryStores.tomthumb={name:'Tom Thumb',url:url('Tom Thumb')};}else{groceryStores.tomthumb={name:names[0],url:url(names[0])};if(names[1])groceryStores.walmart={name:names[1],url:url(names[1])};if(names[2])groceryStores.third={name:names[2],url:url(names[2])};}}
 
-function saveHousehold(event){event.preventDefault();const firstSetup=!household.configured;const f=new FormData(event.currentTarget);const adults=Number(f.get('adults')),children=Number(f.get('children')),lunch=Number(f.get('lunch'));if(!Number.isInteger(adults)||!Number.isInteger(children)||adults<1||children<0||adults+children>20||!Number.isInteger(lunch)||lunch<1||lunch>20)return;const dinners=Number(f.get('dinners')),lunches=Number(f.get('lunches'));if(!Number.isInteger(dinners)||dinners<1||dinners>7||!Number.isInteger(lunches)||lunches<0||lunches>7)return;const next={adults,children,lunch,dinners,lunches,nutritionProfiles:adults===household.adults&&children===household.children?household.nutritionProfiles||[]:[],ages:String(f.get('ages')||''),budget:String(f.get('budget')||''),cuisines:String(f.get('cuisines')||''),diet:String(f.get('diet')||''),zip:String(f.get('zip')),store:String(f.get('store')).trim(),stores:[...new Set(['store','store2','store3'].map(k=>String(f.get(k)||'').trim()).filter(Boolean))],texas:f.has('texas'),configured:true};if(!next.store)return;if(next.texas&&!next.stores.includes('Tom Thumb')){showToast('Select Tom Thumb as one of your stores, or turn off Trophy Club deals.');return;}try{localStorage.setItem(householdKey,JSON.stringify(next));}catch{showToast('Could not save household');return;}const marketChanged=household.texas!==next.texas||household.zip!==next.zip||JSON.stringify(preferredStores())!==JSON.stringify(next.stores);household=next;if(localStorage.getItem(STORAGE_KEY)){pruneLeftovers();persistState();}vaOffers=[];kcOffers=[];if(marketChanged){researchPlan=null;groceryAssignments={};localStorage.removeItem("familyFuel.feed");}applyHouseholdStore();if(weeklyDraft||availableWeek()>weekStart)weeklyDraft=draftWeek(availableWeek(),meals,lunchSelection);closeModal();render();fetchWeeklySales();fetchResearchPlan();if(firstSetup&&emailMarket())openWeeklyEmail();}
+function saveHousehold(event){event.preventDefault();const firstSetup=!household.configured;const f=new FormData(event.currentTarget);const adults=Number(f.get('adults')),children=Number(f.get('children')),lunch=Number(f.get('lunch'));if(!Number.isInteger(adults)||!Number.isInteger(children)||adults<1||children<0||adults+children>20||!Number.isInteger(lunch)||lunch<1||lunch>20)return;const dinners=Number(f.get('dinners')),lunches=Number(f.get('lunches'));if(!Number.isInteger(dinners)||dinners<1||dinners>7||!Number.isInteger(lunches)||lunches<0||lunches>7)return;const next={adults,children,lunch,dinners,lunches,stockMode:household.stockMode||'auto',nutritionProfiles:adults===household.adults&&children===household.children?household.nutritionProfiles||[]:[],ages:String(f.get('ages')||''),budget:String(f.get('budget')||''),cuisines:String(f.get('cuisines')||''),diet:String(f.get('diet')||''),zip:String(f.get('zip')),store:String(f.get('store')).trim(),stores:[...new Set(['store','store2','store3'].map(k=>String(f.get(k)||'').trim()).filter(Boolean))],texas:f.has('texas'),configured:true};if(!next.store)return;if(next.texas&&!next.stores.includes('Tom Thumb')){showToast('Select Tom Thumb as one of your stores, or turn off Trophy Club deals.');return;}try{localStorage.setItem(householdKey,JSON.stringify(next));}catch{showToast('Could not save household');return;}const marketChanged=household.texas!==next.texas||household.zip!==next.zip||JSON.stringify(preferredStores())!==JSON.stringify(next.stores);household=next;if(localStorage.getItem(STORAGE_KEY)){pruneLeftovers();persistState();}vaOffers=[];kcOffers=[];if(marketChanged){researchPlan=null;groceryAssignments={};localStorage.removeItem("familyFuel.feed");}applyHouseholdStore();if(weeklyDraft||availableWeek()>weekStart)weeklyDraft=draftWeek(availableWeek(),meals,lunchSelection);closeModal();render();fetchWeeklySales();fetchResearchPlan();if(firstSetup&&emailMarket())openWeeklyEmail();}
 
 // Research menu data is isolated from the sale-price feeds and from active household plans.
 const builtInLunchCount=allLunches.length;
