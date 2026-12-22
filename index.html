@@ -4098,8 +4098,9 @@ function mealStockLines(kind,id,r=null,planned=true,session=null){
  if(link&&kind==='dinner')lines.push(link.rawLine);
  if(planned&&kind==='dinner')for(const {side,portions} of mealSides(r)){
   // Side catalog records a measured serving weight; use the exact grocery name only.
-  const p=groceryIngredient(side.grocery);if(!p.amounts&&side.grams>0&&p.name&&!/[,/]/.test(p.name))lines.push(side.grams*portions*dinnerServings(r)+' g '+p.name);
-  else if(p.amounts&&Object.hasOwn(stockUnits,p.unit))lines.push(...householdLines([side.grocery],portions*dinnerServings(r)));
+  const p=groceryIngredient(side.grocery);
+  // Do not confuse a cooked serving weight with raw grocery weight. Only raw measured side weights are safe to match.
+  if(!p.amounts&&['carrots','cucumber','peppers','greens'].includes(side.id)&&side.grams>0)lines.push(side.grams*portions*dinnerServings(r)+' g '+p.name);
  }
  if(planned)for(const rec of additions.filter(x=>additionTarget(x)===(kind==='dinner'?'d:':'l:')+id))lines.push(...householdLines(additionShoppingLines(rec),factor));
  return lines;
