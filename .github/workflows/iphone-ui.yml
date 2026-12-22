@@ -96,7 +96,9 @@ jobs:
               await page.locator('select[name=unit0]').selectOption('lb');
               await page.locator('input[name=packs0]').fill('2');
               await page.locator('select[name=place0]').selectOption('Pantry');
+              page.once('dialog',dialog=>dialog.accept());
               await page.getByRole('button',{name:'Add confirmed groceries',exact:true}).click();
+              await page.getByRole('heading',{name:'Review purchased groceries',exact:true}).waitFor({state:'hidden'});
               const posted=await page.evaluate(()=>JSON.parse(localStorage.getItem('familyFuel.stock.v1')).filter(e=>e.purchase));
               assert.equal(posted.length,1);
               assert.equal(posted[0].qty,3);
