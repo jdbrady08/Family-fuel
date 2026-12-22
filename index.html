@@ -60,6 +60,8 @@ body{background:var(--cream);font-size:16px;line-height:1.5}h1,h2,h3,h4{text-wra
 .season-panel{min-width:0;overflow-wrap:anywhere}.season-panel>p,.occasion-row p{font-size:14px;color:var(--muted)}.occasion-row{border-top:1px solid var(--line);padding:12px 0}.occasion-heading{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.occasion-heading small{color:var(--muted)}.occasion-ideas>div{display:flex;align-items:center;justify-content:space-between;gap:8px}.occasion-ideas .link{text-align:left;min-height:44px;min-width:0;overflow-wrap:anywhere}.occasion-ideas .btn{flex-shrink:0;min-height:44px}
 .family-share-check{display:flex;align-items:center;gap:9px;min-height:44px}.family-share-check input{width:20px;height:20px;accent-color:var(--green)}.calendar-feed{border-top:1px solid var(--line);margin-top:20px;padding-top:16px;overflow-wrap:anywhere}.calendar-feed input{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px}.calendar-share-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.calendar-share-actions .btn{min-height:44px;flex:1 1 auto}.calendar-feed p{font-size:13px}.agenda-actions .btn{flex:1 1 120px}
 .schedule-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px 0;border-top:1px solid var(--line)}.schedule-day>strong,.schedule-day>label:first-of-type,.schedule-day>label:last-of-type{grid-column:1/-1}.schedule-day label{display:block;font-size:13px;min-width:0}.schedule-day input,.schedule-day select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px}.schedule-summary{padding:12px 0}.schedule-summary-row{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:8px 0}.schedule-summary-row small{display:block;color:var(--muted);overflow-wrap:anywhere}.schedule-summary .btn{min-height:44px}
+.budget-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.budget-stats>div{background:var(--sage);border-radius:10px;padding:9px;min-width:0}.budget-stats small,.budget-stats strong{display:block;overflow-wrap:anywhere}.budget-stats small{font-size:11px;color:var(--muted)}.budget-stats strong{font-size:18px;margin-top:4px;font-variant-numeric:tabular-nums}.budget-panel progress{width:100%;accent-color:var(--green)}.budget-panel p{font-size:13px}.budget-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.budget-actions .btn,.budget-actions .link{min-height:44px}.budget-store{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.receipt-entry{padding:10px 0}.receipt-capture{padding:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.receipt-capture summary{min-height:36px;cursor:pointer;font-weight:650}.receipt-capture input[type=file]{max-width:100%;min-width:0;font-size:14px}.receipt-capture img{width:100%;max-height:240px;object-fit:contain}.receipt-capture img[hidden]{display:none}.budget-panel{min-width:0;overflow-wrap:anywhere}
+@media(max-width:365px){.budget-stats strong{font-size:15px}.budget-stats>div{padding:7px}.budget-stats{gap:5px}}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -1094,7 +1096,7 @@ function openRecipe(i){let m=meals[i];document.getElementById('modal').innerHTML
 ${m.nutritionNote?'<p class="note">'+esc(m.nutritionNote)+'</p>':''}${nutritionDinnerNote(m,i,additions)}${pairedAdditionsView('d:'+i)}
 ${additions.some(rec => additionTarget(rec) === 'd:'+i) ? `<details><summary>Meal nutrition with additions</summary><ul>${nutrientTargets.map(([name,target],axis) => `<li>${name} · ${Math.round(dinnerNutrients(m,i)[axis]/target*100)}% daily reference</li>`).join('')}</ul></details>` : ''}
 <button class="btn light" onclick="openSideSelector(${i})">Add side</button> <button class="btn" onclick="markEaten(${i})">${eaten[i]?'✓ Confirmed eaten':'Mark as eaten'}</button></div></div>`;document.getElementById('modal').classList.remove('hide')}
-function closeModal(){if(cookingSession){exitCooking(false);return;}const m=document.getElementById('modal');m.classList.add('hide')}
+function closeModal(){if(cookingSession){exitCooking(false);return;}if(typeof receiptPhotoUrl!=='undefined'&&receiptPhotoUrl){URL.revokeObjectURL(receiptPhotoUrl);receiptPhotoUrl=null;}const m=document.getElementById('modal');m.classList.add('hide')}
 // Focused cooking mode; only explicit completion changes the active meal.
 let cookingSession=null,cookingWake=null;
 function cookRecipe(kind,id,planned){
@@ -4342,6 +4344,105 @@ function comparisonView(){
  const actualRows=shoppingItems();
  return '<section class="panel price-panel"><span class="eyebrow">GROCERY COST OPTIMIZER</span><h3>Compare your remaining basket</h3><p>'+n+' unchecked shopping lines after pantry credits and manual removals. <label>Shopping date <input type="date" min="'+dateKey(new Date())+'" value="'+esc(c.date)+'" onchange="setPriceDate(this.value)"></label></p><div class="price-scenarios">'+scenarios.map(sc=>'<article class="price-scenario"><h4>'+esc(scenarioName(sc,c))+'</h4><strong>'+(sc.complete?priceMoney(sc.cents):'Total unknown')+'</strong><p>'+sc.picks.length+'/'+n+' lines confirmed'+(!sc.complete&&sc.picks.length?' · priced subtotal '+priceMoney(sc.cents):'')+'</p>'+(sc.adCount?'<small>'+sc.adCount+' advertised quote(s) · not counted in confirmed total</small>':'')+(sc.complete&&sc.keys.length===1?'<button class="btn light" onclick="applyPriceStrategy(&quot;'+sc.keys[0]+'&quot;)">Use this store</button>':'')+'</article>').join('')+'</div><p><strong>'+esc(recommendation)+'</strong></p>'+(rec?'<button class="btn" onclick="applyPriceStrategy(&quot;recommended&quot;)">Apply recommended stores</button>':'')+(budget>0?'<p>Household budget: '+priceMoney(Math.round(budget*100))+'. Remaining basket prices exclude checked items, so they are not the full weekly spend.</p>':'')+'<details><summary>Compare or enter item prices</summary><div class="price-table-scroll"><table class="price-table"><thead><tr><th>Ingredient</th>'+c.names.map(st=>'<th>'+esc(st.name)+'</th>').join('')+'</tr></thead><tbody>'+c.byItem.map(({row,prices})=>{const i=actualRows.findIndex(x=>x.key===row.key);return '<tr><th>'+esc(usMeasures(row.label))+'</th>'+c.names.map(st=>{const p=prices[st.key],q=p.confirmed||p.advertised;return '<td><button class="link" onclick="quoteForRow('+i+',&quot;'+st.key+'&quot;)">'+(q?priceMoney(q.cents)+(p.confirmed?'':' est.'):'Add price')+'</button>'+(q?'<small>'+ (p.confirmed?'Confirmed quote':'Advertised only')+' · '+esc(q.quote.product)+' · '+esc(q.quote.mode==='package'?q.units+' package(s)':q.quote.mode==='line'?'Whole line total':'By weight')+'</small>':'')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></details><p class="note">Store research feeds provide possible sale leads. Confirm exact products and prices in the quote editor. Calculations round up whole packages and use the upper end of ranges. Whole-line quotes are valid only for the exact same remaining requirement. Taxes, fees, stock availability, shared coupon limits and travel costs are not included. Only a complete comparison can qualify a second trip. Savings are estimates, not actual receipts.</p></section>';
 }
+// Actual spending is an explicit, reviewed ledger; receipt totals are never assumed from checkmarks.
+const SPENDING_KEY='familyFuel.grocerySpending.v1';
+function spendingValid(x){
+ return x&&typeof x.id==='string'&&x.id.length<=80&&validWeekKey(x.week)&&typeof x.date==='string'&&!!x.date&&stockDateValid(x.date)&&typeof x.store==='string'&&x.store.trim().length>0&&x.store.length<=100&&Number.isInteger(x.cents)&&x.cents>0&&x.cents<=10000000&&typeof x.note==='string'&&x.note.length<=160&&Array.isArray(x.items)&&x.items.length<=100&&x.items.every(i=>i&&typeof i.name==='string'&&i.name.trim().length>0&&i.name.length<=140&&Number.isInteger(i.cents)&&i.cents>0&&i.cents<=10000000);
+}
+function spendingRows(){try{const a=JSON.parse(localStorage.getItem(SPENDING_KEY)||'[]');return Array.isArray(a)?a.filter(spendingValid).slice(-500):[];}catch{return [];}}
+function moneyCents(s){const v=String(s||'').trim().replace(/^\$/,'').replace(/,/g,'');return /^\d{1,6}(?:\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):null;}
+function receiptCandidates(raw){
+ const lines=String(raw||'').slice(0,15000).split(/\r?\n/).map(s=>s.trim()).filter(Boolean),totals=[],items=[];
+ for(const l of lines){
+  const m=l.match(/^(.+?)\s+\$?(\d{1,6}(?:,\d{3})*\.\d{2})\s*[A-Z]?\s*$/i);if(!m)continue;
+  const title=m[1].replace(/[:\s]+$/,'').trim(),cents=moneyCents(m[2]);if(!cents||cents>10000000)continue;
+  if(/^(?:grand\s+total|amount\s+due|total\s+due|total|balance\s+due|amount\s+paid|total\s+paid)$/i.test(title)){totals.push(cents);continue;}
+  if(/total|tax|change|cash|credit|debit|visa|mastercard|payment|balance|discount|coupon|savings|tender|refund|rounding|auth|account|card|transaction|receipt|store\s+#|subtotal|^\d|[*•]{3,}/i.test(title))continue;
+  if(title.length<=140)items.push({name:title,cents});
+ }
+ return {totals:[...new Set(totals)],items:items.slice(0,100)};
+}
+function receiptReviewLines(text){
+ const items=[];for(const raw of String(text||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)){
+  const m=raw.match(/^(.+?)\s+\|\s+\$?(\d{1,6}(?:\.\d{1,2})?)$/);if(!m)return null;
+  const name=m[1].trim(),cents=moneyCents(m[2]);if(!name||name.length>140||!cents||cents>10000000)return null;items.push({name,cents});
+ }return items.length<=100?items:null;
+}
+function groceryBudgetData(week=weekStart,rows=shoppingItems(),quotes=priceBook,receipts=spendingRows(),budget=Number(household.budget||0),date=chosenPriceDate(),market=priceMarket(),stores=groceryStores){
+ const entries=receipts.filter(x=>x.week===week),spent=entries.reduce((sum,x)=>sum+x.cents,0),remaining=rows.filter(x=>!x.removed&&!x.done&&!x.inventoryCovered);
+ let confirmed=0,subtotal=0;
+ for(const row of remaining){
+  const store=stores[row.store]?.name;
+  const p=quotes.filter(q=>q.store===store&&q.confidence==='confirmed').map(q=>quoteCost(row,q,date,market)).filter(Boolean).sort((a,b)=>a.cents-b.cents)[0];
+  if(p){confirmed++;subtotal+=p.cents;}
+ }
+ const complete=confirmed===remaining.length,budgetCents=Number.isFinite(budget)&&budget>0?Math.round(budget*100):null;
+ return {entries,spent,budgetCents,remaining:remaining.length,confirmed,subtotal,complete,projected:complete?spent+subtotal:null,balance:budgetCents===null?null:budgetCents-spent};
+}
+function groceryBudgetPanel(){
+ const b=groceryBudgetData(),history=spendingRows().filter(x=>x.week!==weekStart),weeks=[...new Set(history.map(x=>x.week))].sort().reverse().slice(0,8);
+ const stores=[...new Set(b.entries.map(x=>x.store))];
+ return '<section class="panel budget-panel"><span class="eyebrow">YOUR GROCERY BUDGET</span><h3>Weekly spending</h3><p>'+esc(weekLabel(weekStart))+' · Recorded grocery purchases, not bank transactions.</p><div class="budget-stats"><div><small>Weekly target</small><strong>'+(b.budgetCents===null?'Not set':priceMoney(b.budgetCents))+'</strong></div><div><small>Recorded spent</small><strong>'+priceMoney(b.spent)+'</strong></div><div><small>'+(b.balance!==null&&b.balance<0?'Over budget':'Budget left')+'</small><strong>'+(b.balance===null?'—':priceMoney(Math.abs(b.balance)))+'</strong></div></div>'+
+ (b.budgetCents!==null?'<progress max="'+b.budgetCents+'" value="'+Math.min(b.spent,b.budgetCents)+'" aria-label="Recorded share of budget"></progress>':'')+
+ '<p><strong>Remaining shopping:</strong> '+(b.complete?priceMoney(b.subtotal)+' confirmed estimate':b.confirmed+' of '+b.remaining+' remaining lines priced · '+priceMoney(b.subtotal)+' known subtotal')+'. '+(b.projected!==null?'Projected total: '+priceMoney(b.projected)+'.':'Full projected spend unknown until all remaining items have confirmed prices.')+'</p><p class="form-help">Estimates exclude taxes and fees. Log all receipts and mark purchases on your checklist to avoid overlap. A checked item does not automatically count as money spent.</p><div class="budget-actions"><button class="btn" onclick="openGroceryReceipt()">Add receipt / purchase</button><button class="btn outline" onclick="openGroceryBudget()">Set budget</button></div>'+
+ stores.map(store=>'<div class="budget-store"><strong>'+esc(store)+'</strong><span>'+priceMoney(b.entries.filter(x=>x.store===store).reduce((n,x)=>n+x.cents,0))+'</span></div>').join('')+
+ '<details '+(b.entries.length?'open':'')+'><summary>Recorded receipts ('+b.entries.length+')</summary>'+b.entries.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<article class="receipt-entry"><div class="budget-store"><strong>'+esc(x.store)+' · '+esc(shortDate.format(weekDate(x.date)))+'</strong><strong>'+priceMoney(x.cents)+'</strong></div>'+(x.note?'<small>'+esc(x.note)+'</small>':'')+'<div class="budget-actions"><button class="link" onclick="openGroceryReceipt(&quot;'+esc(x.id)+'&quot;)">Edit</button><button class="link" onclick="removeGroceryReceipt(&quot;'+esc(x.id)+'&quot;)">Remove</button></div>'+(x.items.length?'<details><summary>'+x.items.length+' reviewed line item(s)</summary>'+x.items.map(i=>'<div class="budget-store"><span>'+esc(i.name)+'</span><span>'+priceMoney(i.cents)+'</span></div>').join('')+'</details>':'')+'</article>').join('')+(!b.entries.length?'<p>No purchases recorded for this week yet.</p>':'')+'</details>'+
+ (weeks.length?'<details><summary>Previous weeks · recorded spending</summary>'+weeks.map(w=>'<div class="budget-store"><span>'+esc(weekLabel(w))+'</span><strong>'+priceMoney(history.filter(x=>x.week===w).reduce((n,x)=>n+x.cents,0))+'</strong></div>').join('')+'</details>':'')+
+ '<p class="form-help">Reviewed line items are purchase history only. Package weight, price eligibility and actual remaining stock need separate confirmation in the grocery item options; receipts do not automatically overwrite price quotes or kitchen inventory.</p></section>';
+}
+function openGroceryBudget(){
+ const m=document.getElementById('modal');m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>Weekly grocery budget</h3><form class="household-form" onsubmit="saveGroceryBudget(event)"><label>Weekly target ($)<input name="target" type="number" min="0" max="100000" step=".01" value="'+esc(household.budget||'')+'" placeholder="Enter your budget"></label><p class="form-help">Leave blank or enter zero to remove the target. The budget is a tracking goal, not a guarantee that all items can be purchased at that price.</p><button class="btn" type="submit">Save budget</button></form></div></div>';m.classList.remove('hide');
+}
+function saveGroceryBudget(event){
+ event.preventDefault();const f=new FormData(event.currentTarget),value=String(f.get('target')||'').trim(),cents=value?moneyCents(value):0;
+ if(cents===null||cents>10000000){showToast('Enter a valid budget.');return;}
+ const next={...household,budget:cents?(cents/100).toFixed(2):''};try{localStorage.setItem(householdKey,JSON.stringify(next));household=next;}catch{showToast('Could not save budget.');return;}
+ closeModal();render();showToast('Weekly grocery budget saved.');
+}
+let receiptPhotoUrl=null;
+function openGroceryReceipt(id=null){
+ const old=spendingRows().find(x=>x.id===id),m=document.getElementById('modal'),today=dateKey(new Date()),weeks=[...new Set([weekStart,...weekHistory.map(x=>x.week),old?.week].filter(Boolean))].sort().reverse();
+ const x=old||{week:weekStart,date:today,store:household.store,cents:null,note:'',items:[]};
+ if(receiptPhotoUrl){URL.revokeObjectURL(receiptPhotoUrl);receiptPhotoUrl=null;}
+ m.innerHTML='<div class="modal"><div class="modalbox"><button class="close" onclick="closeModal()" aria-label="Close">×</button><h3>'+(old?'Edit purchase':'Record grocery purchase')+'</h3><form class="household-form" onsubmit="saveGroceryReceipt(event,&quot;'+esc(old?.id||'')+'&quot;)"><label>Plan week<select name="week">'+weeks.map(w=>'<option value="'+esc(w)+'" '+(w===x.week?'selected':'')+'>'+esc(weekLabel(w))+'</option>').join('')+'</select></label><label>Purchase date<input type="date" name="date" required max="'+today+'" value="'+esc(x.date)+'"></label><label>Store<input name="store" required maxlength="100" value="'+esc(x.store)+'"></label><label>Actual receipt total ($)<input id="receipt-total" name="total" type="number" min=".01" max="100000" step=".01" required value="'+(x.cents===null?'':(x.cents/100).toFixed(2))+'"></label><details class="receipt-capture"><summary>Photo or receipt text (optional)</summary><p>Take a photo or select an existing receipt. Where the browser supports local text recognition, scan it here. Otherwise use iPhone Photos Live Text to copy receipt text and paste it below. No image is uploaded or retained.</p><label>Receipt photo<input id="receipt-photo" type="file" accept="image/*" capture="environment" onchange="previewReceiptPhoto(this)"></label><img id="receipt-preview" alt="Local receipt preview" hidden><button type="button" class="btn outline" onclick="scanReceiptPhoto()">Read photo text</button><label>Receipt text<textarea id="receipt-text" class="shopping-copy-text" rows="6" maxlength="15000" placeholder="Paste receipt text"></textarea></label><button type="button" class="btn light" onclick="reviewReceiptText()">Find total &amp; item lines</button><p id="receipt-status" class="form-help" role="status"></p></details><label>Reviewed items (optional; item | total paid)<textarea name="items" id="receipt-items" class="shopping-copy-text" rows="5" maxlength="16000" placeholder="Chicken breast | 8.99">'+esc(x.items.map(i=>i.name+' | '+(i.cents/100).toFixed(2)).join('\n'))+'</textarea></label><p class="form-help">Check each item and total against the actual receipt, including discounts and any non-grocery purchases. Record only your grocery spend. Line totals may differ from the receipt total because of taxes or discounts.</p><label>Optional note<input name="note" maxlength="160" value="'+esc(x.note)+'"></label><label class="family-share-check"><input type="checkbox" name="reviewed" required> I reviewed the amounts.</label><button class="btn" type="submit">Save reviewed purchase</button></form></div></div>';m.classList.remove('hide');
+}
+function receiptStatus(t){const el=document.getElementById('receipt-status');if(el)el.textContent=t;}
+function previewReceiptPhoto(input){
+ const file=input.files?.[0],img=document.getElementById('receipt-preview');if(!img)return;
+ if(receiptPhotoUrl){URL.revokeObjectURL(receiptPhotoUrl);receiptPhotoUrl=null;}
+ img.hidden=true;img.removeAttribute('src');
+ if(!file||!file.type.startsWith('image/')||file.size>20*1024*1024){receiptStatus('Choose an image smaller than 20 MB.');return;}
+ receiptPhotoUrl=URL.createObjectURL(file);img.src=receiptPhotoUrl;img.hidden=false;receiptStatus('Photo ready. Select Read photo text, or use Live Text in Photos.');
+}
+async function scanReceiptPhoto(){
+ const img=document.getElementById('receipt-preview'),input=document.getElementById('receipt-text');
+ if(!img||img.hidden||!input){receiptStatus('Choose a photo first.');return;}
+ if(typeof globalThis.TextDetector!=='function'){receiptStatus('This browser has no built-in photo text reader. On iPhone, open the receipt in Photos, use Live Text to copy the text, then paste it here. You can also type the total.');return;}
+ receiptStatus('Reading photo on this device…');
+ try{if(img.decode)await img.decode();const result=await new globalThis.TextDetector().detect(img);if(document.getElementById('receipt-text')!==input)return;input.value=result.map(x=>x.rawValue).join('\n').slice(0,15000);reviewReceiptText();}
+ catch{receiptStatus('Photo text could not be read. Paste text from Live Text or enter amounts manually.');}
+}
+function reviewReceiptText(){
+ const text=document.getElementById('receipt-text')?.value||'',r=receiptCandidates(text),total=document.getElementById('receipt-total'),items=document.getElementById('receipt-items');
+ if(!text.trim()){receiptStatus('Paste receipt text or read a photo first.');return;}
+ if(total&&!total.value&&r.totals.length===1)total.value=(r.totals[0]/100).toFixed(2);
+ if(items&&!items.value.trim())items.value=r.items.map(x=>x.name+' | '+(x.cents/100).toFixed(2)).join('\n');
+ receiptStatus((r.totals.length===1?'Possible receipt total '+priceMoney(r.totals[0])+'.':r.totals.length?'Multiple possible totals: '+r.totals.map(priceMoney).join(', ')+'. Choose the correct one.':'No unambiguous total found. Enter it manually.')+' '+r.items.length+' possible item line(s). Review before saving; existing entries are not overwritten.');
+}
+function saveGroceryReceipt(event,id=''){
+ event.preventDefault();const f=new FormData(event.currentTarget),rows=spendingRows(),old=rows.find(x=>x.id===id);
+ if(id&&!old)return;
+ const items=receiptReviewLines(f.get('items')),cents=moneyCents(f.get('total')),week=String(f.get('week')||''),date=String(f.get('date')||'');
+ const x={id:old?.id||'purchase-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),week,date,store:String(f.get('store')||'').trim(),cents,note:String(f.get('note')||'').trim(),items};
+ if(!f.has('reviewed')||!spendingValid(x)||date>dateKey(new Date())){showToast('Review the total, date and item lines before saving.');return;}
+ if(rows.some(r=>r.id!==x.id&&r.week===x.week&&r.date===x.date&&r.store.toLowerCase()===x.store.toLowerCase()&&r.cents===x.cents)&&!confirm('A purchase with this store, date and amount already exists. Save another receipt?'))return;
+ if(!storeCollection(SPENDING_KEY,[...rows.filter(r=>r.id!==x.id),x].slice(-500)))return;
+ closeModal();render();showToast('Reviewed grocery purchase saved.');
+}
+function removeGroceryReceipt(id){
+ if(!spendingRows().some(x=>x.id===id)||!confirm('Remove this recorded purchase from your budget history?'))return;
+ if(storeCollection(SPENDING_KEY,spendingRows().filter(x=>x.id!==id)))render();
+}
 let groceryFilter='remaining';
 function printFullShopping(){groceryFilter='all';render();window.print();}
 function changeGroceryFilter(value){if(!['remaining','all'].includes(value))return;groceryFilter=value;render();}
@@ -4382,7 +4483,7 @@ function shopView() {
       <button class="link" onclick="restoreGrocery(${index})">Restore</button></div>`).join('')}</details>` : '';
   const total=items.filter(i=>!i.removed).length,done=items.filter(i=>!i.removed&&i.done).length;
   return `<section class="shopping-hero"><span class="eyebrow">YOUR SHOPPING LIST</span><h2>${total-done} left to buy</h2><p>${done} of ${total} checked · ${covered.length} covered by your kitchen</p><progress max="${Math.max(1,total)}" value="${done}" aria-label="Groceries checked"></progress><div class="shop-filter" role="group" aria-label="Show grocery items"><button class="btn ${groceryFilter==='remaining'?'':'light'}" aria-pressed="${groceryFilter==='remaining'}" onclick="changeGroceryFilter('remaining')">To buy</button><button class="btn ${groceryFilter==='all'?'':'light'}" aria-pressed="${groceryFilter==='all'}" onclick="changeGroceryFilter('all')">All items</button></div><div class="shopping-copy-actions"><button class="btn" onclick="exportShopping()" ${(groceryFilter==='all'?total:total-done)?'':'disabled'}>${groceryFilter==='all'?'Copy all items':'Copy remaining items'}</button><button class="btn outline" onclick="previewShopping()" ${(groceryFilter==='all'?total:total-done)?'':'disabled'}>Preview text</button></div></section>
-    <details class="home-fold"><summary>Use up grocery packages</summary>${packagePanel()}</details><details class="home-fold"><summary>Compare store prices</summary>${comparisonView()}</details>
+    <details class="home-fold" open><summary>Grocery budget &amp; receipts</summary>${groceryBudgetPanel()}</details><details class="home-fold"><summary>Use up grocery packages</summary>${packagePanel()}</details><details class="home-fold"><summary>Compare store prices</summary>${comparisonView()}</details>
     <details class="home-fold"><summary>Kitchen inventory · ${covered.length} covered</summary><section class="panel"><h3>Shop from your kitchen first</h3><p>${covered.length} ingredients fully covered · ${items.filter(i=>i.stockCredit&&!i.inventoryCovered).length} partially covered by measured inventory.</p><button class="btn light" onclick="setView('kitchen')">Pantry &amp; freezer</button>${covered.length?`<details><summary>Covered by inventory</summary><ul>${covered.map(i=>'<li>'+esc(i.name)+' · '+esc(i.stockCredit)+'</li>').join('')}</ul></details>`:''}<p class="note">Review stock and package sizes before checkout. Uncertain quantities and items with review dates before the end of the plan are not automatically deducted.</p></section></details>
     ${sections}${removedSection}<div class="shopping-footer"><button class="btn light" onclick="printFullShopping()">Print lists</button></div><p class="note">Check prices and stock for your location on the retailer’s site.</p>`;
 
@@ -6152,7 +6253,7 @@ async function completeEmailLink(){
 // Opt-in encrypted cross-device sync. No personal records go into GitHub or the public menu feed.
 const SYNC_ENDPOINT='https://family-fuel-recipe-import.onrender.com/sync';
 const SYNC_META='familyFuel.sync.v1',SYNC_BACKUP='familyFuel.syncLocalBackup.v1';
-const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.packageSizes.v1','familyFuel.daySchedule.v1','familyFuel.localDraftWeek'];
+const SYNC_KEYS=['familyFuel.v2','familyFuel.household.v1','familyFuel.history.v1','familyFuel.recipes.v1','familyFuel.researchLunches.v1','familyFuel.stock.v1','familyFuel.tastes.v1','familyFuel.priceBook.v1','familyFuel.priceDate.v1','familyFuel.packageSizes.v1','familyFuel.daySchedule.v1','familyFuel.grocerySpending.v1','familyFuel.localDraftWeek'];
 function syncReadMeta(){
  try{const m=JSON.parse(localStorage.getItem(SYNC_META)||'null');return m&&/^[a-f0-9]{64}$/.test(m.key)&&Number.isInteger(m.revision)&&m.revision>=0&&typeof m.hash==='string'?m:null;}catch{return null;}
 }
