@@ -1,6 +1,6 @@
 {
   "market": "20121",
-  "published": "2026-12-18",
+  "published": "2026-12-23",
   "offers": [
     {
       "store": "Giant Food",
@@ -253,6 +253,30 @@
       "note": "Fair Lakes official flyer; non-Prime price; no paid membership required; check stock and purchase limits.",
       "source": "https://www.wholefoodsmarket.com/sales-flyer?store-id=10223",
       "confidence": "verified"
+    },
+    {
+      "store": "Giant Food",
+      "term": "salmon fillets",
+      "price": 9.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-18",
+      "until": "2026-12-25",
+      "note": "Advertised price — confirm at checkout; regional circular applicable to Centreville; free loyalty card may be required; check limits.",
+      "source": "https://weeklyadhunters.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
+    },
+    {
+      "store": "Giant Food",
+      "term": "extra jumbo raw EZ peel shrimp",
+      "price": 7.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-18",
+      "until": "2026-12-25",
+      "note": "Advertised price — confirm at checkout; regional circular applicable to Centreville; free loyalty card may be required; check limits.",
+      "source": "https://weeklyadhunters.com/giant-food-weekly-ad/",
+      "confidence": "advertised"
     }
   ]
 }
