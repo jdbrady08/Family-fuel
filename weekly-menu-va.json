@@ -1,0 +1,200 @@
+{
+  "market": "20121",
+  "published": "2026-12-23",
+  "week": "2026-12-23",
+  "dinners": [
+    {
+      "name": "Lemon oregano chicken with roasted sweet potatoes",
+      "desc": "Budget-friendly chicken, winter greens and sweet potatoes.",
+      "time": "45 min",
+      "cuisine": "Mediterranean",
+      "dayOffset": 0,
+      "serves": 7,
+      "ingredients": [
+        "3 lb boneless skinless chicken breasts",
+        "3 lb sweet potatoes",
+        "1 lb kale",
+        "3 tbsp olive oil",
+        "2 lemons",
+        "4 cloves garlic",
+        "2 tsp dried oregano",
+        "1 tsp salt",
+        "1/2 tsp black pepper"
+      ],
+      "steps": [
+        "Heat oven to 425°F. Cut sweet potatoes into 1-inch cubes; toss with 1 tbsp oil and half the salt. Roast 30 minutes.",
+        "Pound chicken to even thickness; coat with 1 tbsp oil, lemon juice, minced garlic, oregano and remaining salt and pepper. Roast on a separate pan for 18–25 minutes until 165°F.",
+        "Strip and chop kale; sauté in remaining oil with a splash of water for 5 minutes. Serve with chicken and potatoes."
+      ]
+    },
+    {
+      "name": "Orange ginger salmon with brown rice and broccoli",
+      "desc": "A festive seafood dinner suitable for Christmas Eve or any evening.",
+      "time": "40 min",
+      "cuisine": "East Asian",
+      "dayOffset": 1,
+      "serves": 7,
+      "ingredients": [
+        "2 1/2 lb salmon fillets",
+        "2 cups dry brown rice",
+        "2 lb broccoli",
+        "2 navel oranges",
+        "3 tbsp low-sodium soy sauce",
+        "1 tbsp grated ginger",
+        "2 cloves garlic",
+        "2 tbsp olive oil"
+      ],
+      "steps": [
+        "Cook rice according to package directions.",
+        "Heat oven to 425°F. Toss broccoli with 1 tbsp oil and roast 20 minutes.",
+        "Whisk orange juice, soy sauce, ginger, minced garlic and remaining oil. Brush over salmon and bake on a separate pan 12–18 minutes until 145°F. Serve with rice and broccoli."
+      ]
+    },
+    {
+      "name": "Apple mustard roast pork with Brussels sprouts",
+      "desc": "Optional Christmas centerpiece with winter vegetables and apples.",
+      "time": "75 min",
+      "cuisine": "American",
+      "dayOffset": 2,
+      "serves": 7,
+      "ingredients": [
+        "3 lb boneless pork loin",
+        "2 lb Brussels sprouts",
+        "2 lb potatoes",
+        "3 apples",
+        "3 tbsp olive oil",
+        "2 tbsp Dijon mustard",
+        "2 tsp dried thyme",
+        "1 tsp salt",
+        "1/2 tsp black pepper"
+      ],
+      "steps": [
+        "Heat oven to 400°F. Rub pork with mustard, thyme, salt, pepper and 1 tbsp oil.",
+        "Roast pork until center reaches 145°F, about 45–60 minutes depending on thickness; rest at least 3 minutes.",
+        "Quarter potatoes and halve Brussels sprouts; toss with remaining oil. Roast potatoes 35–45 minutes and sprouts 25 minutes; add sliced apples to the sprouts for the final 15 minutes. Slice pork and serve."
+      ]
+    },
+    {
+      "name": "Smoky black bean and squash chili",
+      "desc": "Fiber-rich warming chili with yogurt and lime.",
+      "time": "45 min",
+      "cuisine": "Mexican-inspired",
+      "dayOffset": 4,
+      "serves": 7,
+      "ingredients": [
+        "3 cans black beans (15 oz each)",
+        "2 cans diced tomatoes (14.5 oz each)",
+        "2 lb butternut squash",
+        "1 onion",
+        "3 cloves garlic",
+        "2 tbsp olive oil",
+        "2 tbsp chili powder",
+        "2 tsp ground cumin",
+        "3 cups low-sodium vegetable broth",
+        "1 cup plain Greek yogurt",
+        "2 limes",
+        "1/2 tsp salt"
+      ],
+      "steps": [
+        "Peel and cube squash. Drain and rinse beans.",
+        "Sauté chopped onion in oil for 5 minutes; add minced garlic, chili powder and cumin for 30 seconds.",
+        "Add squash, beans, tomatoes, broth and salt. Simmer 25–30 minutes until tender. Serve with yogurt and lime."
+      ]
+    },
+    {
+      "name": "Garlic shrimp and white bean spinach skillet",
+      "desc": "Quick seafood and legumes with whole-grain pasta; buy shrimp during the sale and freeze until needed.",
+      "time": "30 min",
+      "cuisine": "Italian-inspired",
+      "dayOffset": 6,
+      "serves": 7,
+      "ingredients": [
+        "2 lb raw peeled shrimp",
+        "1 lb whole-wheat pasta",
+        "2 cans cannellini beans (15 oz each)",
+        "10 oz spinach",
+        "1 can diced tomatoes (14.5 oz)",
+        "4 cloves garlic",
+        "3 tbsp olive oil",
+        "1 lemon",
+        "1/2 tsp salt",
+        "1/2 tsp black pepper"
+      ],
+      "steps": [
+        "Cook pasta according to package directions; reserve 1 cup cooking water.",
+        "Drain and rinse beans. Sauté minced garlic in oil for 30 seconds; add tomatoes and beans and simmer 5 minutes.",
+        "Add thawed shrimp and cook until opaque and 145°F, about 4–6 minutes. Stir in spinach until wilted, pasta, lemon juice, salt, pepper and enough reserved water to loosen."
+      ]
+    }
+  ],
+  "lunches": [
+    {
+      "name": "Apple walnut yogurt bowls",
+      "desc": "Fast protein and fruit bowls.",
+      "time": "5 min",
+      "serves": 4,
+      "ingredients": [
+        "4 cups plain Greek yogurt",
+        "2 apples",
+        "1/2 cup walnuts",
+        "1 cup rolled oats",
+        "1 tsp cinnamon"
+      ],
+      "steps": [
+        "Divide yogurt into four bowls. Top with chopped apples, walnuts, oats and cinnamon."
+      ]
+    },
+    {
+      "name": "Sardine lemon toast",
+      "desc": "Omega-3-rich pantry lunch.",
+      "time": "10 min",
+      "serves": 4,
+      "ingredients": [
+        "3 cans sardines (3.75 oz each)",
+        "8 slices whole-grain bread",
+        "1 lemon",
+        "2 tbsp olive oil",
+        "2 carrots"
+      ],
+      "steps": [
+        "Toast bread. Mash drained sardines with lemon juice and oil; divide among toast slices. Serve with carrot sticks."
+      ]
+    },
+    {
+      "name": "Hummus and crunchy vegetable wraps",
+      "desc": "No-cook chickpea lunch.",
+      "time": "10 min",
+      "serves": 4,
+      "ingredients": [
+        "4 whole-wheat tortillas",
+        "1 cup hummus",
+        "2 carrots",
+        "1 cucumber",
+        "4 oz spinach",
+        "4 oz feta"
+      ],
+      "steps": [
+        "Spread hummus over tortillas. Add shredded carrots, sliced cucumber, spinach and crumbled feta. Roll tightly."
+      ]
+    },
+    {
+      "name": "Egg and white bean salad sandwiches",
+      "desc": "Quick protein-rich sandwiches.",
+      "time": "15 min",
+      "serves": 4,
+      "ingredients": [
+        "6 eggs",
+        "1 can cannellini beans (15 oz)",
+        "1/3 cup plain Greek yogurt",
+        "1 tbsp Dijon mustard",
+        "8 slices whole-grain bread",
+        "1 cup spinach",
+        "1/4 tsp black pepper"
+      ],
+      "steps": [
+        "Cover eggs with water, bring to a boil, cover and remove from heat for 12 minutes; cool in ice water and peel.",
+        "Mash eggs and drained rinsed beans with yogurt, mustard and pepper. Divide between bread slices with spinach."
+      ]
+    }
+  ]
+}
