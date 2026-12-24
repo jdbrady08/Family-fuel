@@ -1,5 +1,30 @@
 {
   "market": "64119",
-  "published": "2026-12-21",
-  "offers": []
+  "published": "2026-12-24",
+  "offers": [
+    {
+      "store": "Hy-Vee",
+      "term": "Fresh semi-boneless lamb leg",
+      "price": 6.99,
+      "regular": null,
+      "unit": "lb",
+      "from": "2026-12-14",
+      "until": "2026-12-25",
+      "note": "Advertised price — confirm at checkout. Gladstone-address circular listing cross-checked against Hy-Vee's dated ad; select varieties, store quantity limits may apply. Store closed Dec 25. No specific coupon or limit shown.",
+      "confidence": "advertised",
+      "source": "https://dealnotifier.app/hy-vee-weekly-deals/kansas-city-mo"
+    },
+    {
+      "store": "Hy-Vee",
+      "term": "Swanson broth",
+      "price": 1.68,
+      "regular": null,
+      "unit": "32 oz carton",
+      "from": "2026-12-14",
+      "until": "2026-12-25",
+      "note": "Advertised price — confirm at checkout. Gladstone-address circular listing cross-checked against Hy-Vee's dated ad; select varieties, store quantity limits may apply. Store closed Dec 25. Must purchase 2 (total $3.36); no specific coupon shown.",
+      "confidence": "advertised",
+      "source": "https://dealnotifier.app/hy-vee-weekly-deals/kansas-city-mo"
+    }
+  ]
 }
