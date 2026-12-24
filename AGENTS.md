@@ -18,3 +18,7 @@ Verify mobile navigation and onboarding, shopping check/uncheck, preferences and
 Do not remove functionality simply to reduce visual clutter. Do not change the live recipe-import backend or email delivery tasks in a visual-only change.
 
 Use US customary cooking and shopping measurements throughout Family Fuel: pounds, ounces, cups, tablespoons, teaspoons and Fahrenheit. Preserve original metric quantities internally for nutrition, inventory and price calculations. Do not guess mass-to-volume conversions without ingredient-specific data. Keep standard nutrition-label units for nutrient amounts. Apply the same customary-unit preference to future recipe writing and weekly menu/email presentation.
+
+
+## Family Fuel design workflow
+For UI work, read `.agents/skills/family-fuel-design/SKILL.md` first. Apply its project-specific design, weekly-plan and QA guidance alongside this baseline. Do not introduce paid dependencies or assume locally installed tools are available in ChatGPT. Keep review branches separate from production until functional and visual QA is complete.
