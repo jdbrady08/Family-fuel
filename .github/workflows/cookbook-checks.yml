@@ -1,0 +1,43 @@
+name: Family cookbook checks
+on:
+  pull_request:
+    paths: ['index.html', '.github/workflows/cookbook-checks.yml']
+  push:
+    branches: [main]
+    paths: ['index.html', '.github/workflows/cookbook-checks.yml']
+permissions:
+  contents: read
+jobs:
+  cookbook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate private cookbook encryption and sharing
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'), assert=require('node:assert/strict');
+          const code=[...fs.readFileSync('index.html','utf8').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).join('\n');
+          const element=()=>({innerHTML:'',outerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},addEventListener(){},style:{},querySelectorAll(){return []}});
+          const nodes=new Map(),store=new Map(),remote=new Map();
+          const document={getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)},querySelectorAll(){return []},addEventListener(){}};
+          const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+          const fetch=async(url,opt)=>{if(!url.endsWith('/sync'))return {ok:false};const p=JSON.parse(opt.body);let row=remote.get(p.auth),status=200,body={};if(p.action==='create'&&!row){row={revision:1,sealed:p.sealed};remote.set(p.auth,row);body={revision:1};}else if(p.action==='read'&&row){body=row;}else if(p.action==='write'&&row&&p.revision===row.revision){row={revision:row.revision+1,sealed:p.sealed};remote.set(p.auth,row);body={revision:row.revision};}else{status=409;body={error:'Conflict'};}return {ok:status===200,status,json:async()=>body};};
+          const setup=new Function('document','localStorage','window','navigator','location','fetch','setInterval','setTimeout','confirm','assert','remote',code+'\nreturn (async()=>{'+[
+            'const r={id:crypto.randomUUID(),name:"Example family pie",author:"Example cook",category:"dessert",serves:6,time:"45 min",notes:"",ingredients:["2 cups flour"],steps:["Mix and bake."],photo:""};',
+            'assert.ok(fcValid(r));assert.ok(!fcValid({...r,author:""}));assert.ok(!fcValid({...r,photo:"data:image/svg+xml;base64,AAAA"}));',
+            'fcSaveDrafts([r]);assert.ok(familyCookbookPanel().includes("Example cook"));',
+            'await createFamilyCookbook();assert.ok(fcBook);const key=fcBook.key;assert.equal(fcBook.revision,1);',
+            'await publishFamilyRecipe(r.id);assert.equal(fcBook.revision,2);assert.equal(fcBook.recipes[0].author,r.author);',
+            'const encrypted=[...remote.values()][0].sealed;assert.ok(!encrypted.includes(r.name));assert.deepEqual(await fcOpen(encrypted,key),[r]);await assert.rejects(fcOpen(encrypted,syncRandomKey()));',
+            'assert.notEqual(await syncAuth(await fcKey(key)),await syncAuth(key));',
+            'const before=localStorage.getItem(STORAGE_KEY);fcBook=null;fcDrafts=[];fcSaveBook(await fcRemote(key));assert.equal(fcFind(r.id).name,r.name);assert.equal(localStorage.getItem(STORAGE_KEY),before);',
+            'const second={...r,id:crypto.randomUUID(),name:"Another family recipe",author:"Another cook"};fcSaveDrafts([second]);await publishFamilyRecipe(second.id);assert.equal(fcBook.recipes.length,2);assert.equal(fcBook.revision,3);',
+            'assert.deepEqual((await fcRemote(key)).recipes.map(x=>x.author),[r.author,second.author]);',
+            'console.log("Cookbook encryption, shared publishing, creator tags, and household separation passed");'
+          ].join('\n')+'})()');
+          setup(document,localStorage,{addEventListener(){}},{},{protocol:'https:'},fetch,()=>{},()=>{},()=>true,assert,remote).catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
