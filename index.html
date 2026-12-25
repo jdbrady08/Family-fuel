@@ -156,6 +156,23 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 @media print{.shopping-tools,.shopping-hero .shop-filter,.shopping-copy-actions{display:none!important}}
 /* Photo thumbnails for proposed quick lunches */
 .draft-lunch-heading{display:flex;align-items:center;gap:10px;list-style:none}.draft-lunch-heading::after{content:'›';margin-left:auto;color:var(--green)}details[open]>.draft-lunch-heading::after{transform:rotate(90deg)}.draft-lunch-thumb{width:72px;flex-shrink:0}.draft-lunch-thumb .editorial-media{aspect-ratio:1;border-radius:9px}.draft-lunch-thumb .editorial-placeholder svg{width:34px;height:34px}.draft-lunch-thumb .editorial-placeholder span{display:none}.tile-photo-credit{display:block;margin-top:4px}
+
+/* Family cookbook */
+.fc-panel{margin:0 0 20px;background:var(--paper);border:1px solid var(--line)}
+.fc-panel h3{font:700 27px/1.12 Georgia;margin:6px 0 8px}
+.fc-panel>p{color:var(--muted);font-size:14px;margin:7px 0}
+.fc-actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.fc-actions>.btn{flex:1 1 145px;min-height:44px}
+.fc-card{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;padding:12px 0;text-align:left;color:var(--ink);min-height:72px}
+.fc-card>img,.fc-placeholder{width:70px;height:70px;object-fit:cover;border-radius:10px;flex-shrink:0}
+.fc-placeholder{display:grid;place-items:center;background:var(--sage);color:var(--green);font-size:28px}
+.fc-card>span:nth-child(2){min-width:0;flex:1;overflow-wrap:anywhere}.fc-card strong,.fc-card small{display:block}.fc-card small{color:var(--muted);margin-top:3px;font-size:12px}
+.fc-card>span:last-child{color:var(--green);font-size:25px}
+.fc-empty{padding:15px;background:var(--sage);border-radius:12px}
+.fc-sheet textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:64px}.fc-sheet label{display:grid;gap:6px}
+.fc-photo-area{background:var(--sage);padding:14px;border-radius:12px;min-width:0}.fc-photo-area h4{margin:0 0 6px}.fc-photo-area p{font-size:13px;color:var(--muted)}
+.fc-photo-area input{max-width:100%;min-width:0;width:100%}.fc-photo-area img,.fc-detail-photo{width:100%;max-height:300px;object-fit:cover;border-radius:12px;margin:10px 0}
+.fc-byline{color:var(--green);font-weight:650}.fc-notes{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#456b50">
@@ -228,7 +245,7 @@ const lunchGroceries = [
 ];
 lunchGroceries.push(...[["4 cans sardines","2 avocados","8 slices whole-grain bread","1 lemon"],["4 cups Greek yogurt","12 oz berries","2 bananas","1/2 cup walnuts"],["1 can black beans","1 cup dry brown rice"],["8 eggs","1/2 cup Greek yogurt","mustard","8 slices whole-grain bread","3 lb mandarins"]]);
 function showToast(s){let t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');setTimeout(()=>t.classList.add('hide'),2100)}
-function setView(v){current=v;render();if(typeof window.scrollTo==='function')window.scrollTo(0,0)}
+function setView(v){current=v;render();if(v==='recipes')refreshFamilyCookbook();if(typeof window.scrollTo==='function')window.scrollTo(0,0)}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 // USDA FoodData Central SR Legacy IDs and nutrient amounts per 100 g.
 // Added USDA SR Legacy foods: https://fdc.nal.usda.gov/food-details/{id}/nutrients
@@ -1155,7 +1172,7 @@ function changeRecipeBrowse(value,kind){
 }
 function recipeView(){
  const entries=recipeEntries(),groups=[...new Set(entries.filter(e=>recipeBrowseKind==='all'||e.kind===recipeBrowseKind).map(e=>e.group))].sort();
- return '<section class="recipe-library-hero"><span class="eyebrow">THE FAMILY TABLE</span><h2>Find your next favorite.</h2><p>'+entries.length+' built-in recipes · discover familiar favorites and something new.</p><label class="nutri-select">Search recipes <input type="search" placeholder="Chicken, tacos, tuna…" value="'+esc(recipeBrowseQuery)+'" oninput="changeRecipeBrowse(this.value,&quot;search&quot;)"></label><div class="recipe-tabs" role="group" aria-label="Recipe type">'+[['all','All'],['dinner','Dinners'],['lunch','Lunches']].map(([k,v])=>'<button class="btn '+(k===recipeBrowseKind?'':'light')+'" aria-pressed="'+(k===recipeBrowseKind)+'" onclick="changeRecipeBrowse(&quot;'+k+'&quot;,&quot;kind&quot;)">'+v+'</button>').join('')+'</div><label class="nutri-select">Collection <select onchange="changeRecipeBrowse(this.value,&quot;collection&quot;)">'+['all',...groups].map(g=>'<option value="'+esc(g)+'" '+(recipeBrowseFilter===g?'selected':'')+'>'+esc(g==='all'?'All collections':g)+'</option>').join('')+'</select></label></section><div id="recipe-browse-results">'+recipeBrowseCards()+'</div><details class="home-fold"><summary>Import &amp; saved recipes</summary>'+importPanel()+libraryView()+'</details><details class="home-fold"><summary>Family tastes &amp; ratings</summary>'+tasteView()+'</details>';
+ return familyCookbookPanel()+'<section class="recipe-library-hero"><span class="eyebrow">THE FAMILY TABLE</span><h2>Find your next favorite.</h2><p>'+entries.length+' built-in recipes · discover familiar favorites and something new.</p><label class="nutri-select">Search recipes <input type="search" placeholder="Chicken, tacos, tuna…" value="'+esc(recipeBrowseQuery)+'" oninput="changeRecipeBrowse(this.value,&quot;search&quot;)"></label><div class="recipe-tabs" role="group" aria-label="Recipe type">'+[['all','All'],['dinner','Dinners'],['lunch','Lunches']].map(([k,v])=>'<button class="btn '+(k===recipeBrowseKind?'':'light')+'" aria-pressed="'+(k===recipeBrowseKind)+'" onclick="changeRecipeBrowse(&quot;'+k+'&quot;,&quot;kind&quot;)">'+v+'</button>').join('')+'</div><label class="nutri-select">Collection <select onchange="changeRecipeBrowse(this.value,&quot;collection&quot;)">'+['all',...groups].map(g=>'<option value="'+esc(g)+'" '+(recipeBrowseFilter===g?'selected':'')+'>'+esc(g==='all'?'All collections':g)+'</option>').join('')+'</select></label></section><div id="recipe-browse-results">'+recipeBrowseCards()+'</div><details class="home-fold"><summary>Import &amp; saved recipes</summary>'+importPanel()+libraryView()+'</details><details class="home-fold"><summary>Family tastes &amp; ratings</summary>'+tasteView()+'</details>';
 }
 function browseRecipe(kind,id){
  if(kind==='dinner'){const r=dinnerCatalog[id];if(!r)return null;return {...r,kind,sourceId:id};}
@@ -4772,7 +4789,7 @@ function restoreDismissedRecs() {
   render();
 }
 function markEaten(i){eaten[i]=!eaten[i];persistState();showToast(eaten[i]?'Marked as eaten':'Eaten status removed');closeModal();render()}
-function render(){document.getElementById('main').setAttribute?.('data-screen',current);document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():current==='kitchen'?stockView():current==='tastes'?tasteView():current==='more'?moreView():!localStorage.getItem(STORAGE_KEY)?featuredLocalDeals(weeklyDraft)+weeklyDraftView()+homeSettings():current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>{const active=b.dataset.view===current||(b.dataset.view==='more'&&['kitchen','tastes','history'].includes(current));b.classList.toggle('active',active);if(b.setAttribute)b.setAttribute('aria-current',active?'page':'false')})}
+function render(){document.getElementById('main').setAttribute?.('data-screen',current);document.getElementById('weekLabel').textContent=weekLabel(weekStart);document.getElementById('main').innerHTML=!household.configured?householdPanel():current==='kitchen'?stockView():current==='tastes'?tasteView():current==='more'?moreView():!localStorage.getItem(STORAGE_KEY)?(current==='recipes'?recipeView():featuredLocalDeals(weeklyDraft)+weeklyDraftView()+homeSettings()):current==='menu'?menuView():current==='coach'?coachView():current==='recipes'?recipeView():current==='history'?historyView():shopView();document.querySelectorAll('.tab,.bottomnav button').forEach(b=>{const active=b.dataset.view===current||(b.dataset.view==='more'&&['kitchen','tastes','history'].includes(current));b.classList.toggle('active',active);if(b.setAttribute)b.setAttribute('aria-current',active?'page':'false')})}
 const HISTORY_KEY = 'familyFuel.history.v1';
 const LIBRARY_KEY = 'familyFuel.recipes.v1';
 let weekHistory = readCollection(HISTORY_KEY);
@@ -5032,24 +5049,25 @@ function similarDishPhoto(recipe){
 }
 function recipePhotoCredit(recipe){
  const exact=Object.hasOwn(RECIPE_PHOTO_CREDITS,recipe?.name)?RECIPE_PHOTO_CREDITS[recipe.name]:null;
+ if(fcPlanPhoto(recipe))return null;
  if(safeRecipeImage(recipe?.img))return exact&&recipe.img===exact[0]?exact:null;
  return exact||similarDishPhoto(recipe);
 }
 
 function recipePhoto(meal, className = '') {
-  const url = safeRecipeImage(meal.img)||safeRecipeImage(recipePhotoCredit(meal)?.[0]);
+  const url = fcPlanPhoto(meal)||safeRecipeImage(meal.img)||safeRecipeImage(recipePhotoCredit(meal)?.[0]);
   return url ? `<img class="${className}" src="${esc(url)}" alt="" loading="lazy"
     referrerpolicy="no-referrer" onerror="this.hidden=true">` : '';
 }
 
 function editorialMedia(recipe,kind='dinner'){
- const credit=recipePhotoCredit(recipe),url=safeRecipeImage(recipe.img)||safeRecipeImage(credit?.[0]);
+ const credit=recipePhotoCredit(recipe),url=fcPlanPhoto(recipe)||safeRecipeImage(recipe.img)||safeRecipeImage(credit?.[0]);
  const key=kind==='lunch'?'lunch':(/fish|salmon|tuna|trout|shrimp|sardine/i.test(recipe.name)?'fish':/soup|stew|chili|broth/i.test(recipe.name)?'soup':/pasta|spaghetti|macaroni|noodle/i.test(recipe.name)?'pasta':'dinner');
  const glyphs={lunch:'<rect x="23" y="39" width="74" height="37" rx="11"/><path d="M23 49h74M34 63h52M43 28h34"/>',fish:'<path d="M18 61Q48 19 83 52l21-17v51L83 69Q48 103 18 61Z"/><circle cx="40" cy="57" r="2"/>',soup:'<path d="M17 48h86c-2 28-17 39-43 39S19 76 17 48ZM35 94h50M42 31q8-10 0-20M60 31q8-10 0-20M78 31q8-10 0-20"/>',pasta:'<path d="M31 31c0 20 55 3 55 25s-60 4-60 26M37 20c0 24 60 2 60 29s-62 14-62 36M50 23c6 9 30 4 33 12"/><circle cx="60" cy="60" r="49"/>',dinner:'<circle cx="60" cy="60" r="45"/><circle cx="60" cy="60" r="32"/><path d="M39 65q18-30 41-10M44 72q19-13 29 1M53 45l10 7"/> '};
  const art='<svg viewBox="0 0 120 120" width="84" height="84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+glyphs[key]+'</svg><span>Recipe illustration</span>';
  return '<div class="editorial-media media-'+key+'"><div class="editorial-placeholder">'+art+'</div>'+(url?'<img src="'+esc(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">':'')+'</div>';
 }
-function photoCredit(recipe){const p=recipePhotoCredit(recipe);return p?'<p class="photo-credit">Illustrative photo of a similar dish · <a href="'+p[2]+'" target="_blank" rel="noopener noreferrer">'+esc(p[1])+'</a> · <a href="'+p[4]+'" target="_blank" rel="noopener noreferrer">'+p[3]+'</a> · cropped to fit.</p>':'';}
+function photoCredit(recipe){const creator=recipe.author?'<p class="photo-credit">Recipe by '+esc(recipe.author)+'</p>':'';const p=recipePhotoCredit(recipe);return creator+(p?'<p class="photo-credit">Illustrative photo of a similar dish · <a href="'+p[2]+'" target="_blank" rel="noopener noreferrer">'+esc(p[1])+'</a> · <a href="'+p[4]+'" target="_blank" rel="noopener noreferrer">'+p[3]+'</a> · cropped to fit.</p>':'');}
 function estimateServings(value) {
   const match = String(value || '').match(/^\s*(?:\[\s*['"])?(\d+)(?:\s+(?:servings?|portions?))?(?:['"]\s*\])?\s*$/i);
   return match && Number(match[1]) > 0 ? Number(match[1]) : '';
@@ -6648,6 +6666,126 @@ async function resolveSyncConflict(keepLocal){
 function syncDisconnect(){if(syncBusy||!confirm('Disconnect this device? Local plans stay here. The cloud household still exists and the recovery key can reconnect it.'))return;localStorage.removeItem(SYNC_META);syncMeta=null;syncConflict=null;syncMessage='Disconnected.';openSyncPanel();}
 function restoreSyncBackup(){if(syncBusy||!confirm('Restore the previous local recovery copy and disconnect sync?'))return;try{const raw=localStorage.getItem(SYNC_BACKUP);if(!raw)throw Error('No local backup.');syncReplaceLocal(raw,null);}catch(e){showToast(String(e.message||'Cannot restore copy.'));}}
 async function syncCheckDirty(){if(!syncMeta||syncMeta.revision<1||syncBusy||syncConflict||document.visibilityState==='hidden')return;try{if(await syncDigest(syncSnapshot())!==syncMeta.hash)await syncNow();}catch{}}
+
+/* Family cookbook — encrypted shared recipes, independent of household sync. */
+const FC_DRAFTS='familyFuel.cookbookDrafts.v1',FC_BOOK='familyFuel.cookbook.v1',FC_AUTHOR='familyFuel.cookbookAuthor.v1',FC_LIMIT=1400000,FC_PHOTO_LIMIT=60000;
+function fcPhoto(v){return typeof v==='string'&&v.length<=FC_PHOTO_LIMIT&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(v)?v:'';}
+function fcValid(r){
+ const s=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
+ const ls=(x,n)=>Array.isArray(x)&&x.length>0&&x.length<=n&&x.every(y=>s(y,500));
+ return r&&typeof r.id==='string'&&/^[0-9a-f-]{36}$/.test(r.id)&&s(r.name,120)&&s(r.author,80)&&['dinner','lunch','side','breakfast','dessert','other'].includes(r.category)&&Number.isInteger(r.serves)&&r.serves>=1&&r.serves<=100&&s(r.time,60)&&typeof r.notes==='string'&&r.notes.length<=1200&&ls(r.ingredients,60)&&ls(r.steps,40)&&typeof r.photo==='string'&&(!r.photo||!!fcPhoto(r.photo));
+}
+function fcList(v){if(!Array.isArray(v)||v.length>150||!v.every(fcValid)||new Set(v.map(r=>r.id)).size!==v.length||JSON.stringify(v).length>FC_LIMIT)throw Error('Cookbook is invalid or full.');return v;}
+function fcRead(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}}
+let fcDrafts=[],fcBook=null,fcBusy=false,fcPhotoDraft='',fcEditorId=null,fcPhotoTask=null,fcEditToken=0;
+try{fcDrafts=fcList(fcRead(FC_DRAFTS,[]));}catch{}
+try{const b=fcRead(FC_BOOK,null);if(b&&/^[0-9a-f]{64}$/.test(b.key)&&Number.isInteger(b.revision)&&b.revision>0)fcBook={key:b.key,revision:b.revision,recipes:fcList(b.recipes)};}catch{}
+function fcSaveDrafts(items){fcList(items);localStorage.setItem(FC_DRAFTS,JSON.stringify(items));fcDrafts=items;}
+function fcSaveBook(b){fcList(b.recipes);localStorage.setItem(FC_BOOK,JSON.stringify(b));fcBook=b;}
+function fcFind(id){return fcDrafts.find(r=>r.id===id)||fcBook?.recipes.find(r=>r.id===id);}
+function fcPlanPhoto(r){return fcPhoto(r?.photo)||fcPhoto(fcFind(r?.familyRecipeId)?.photo);}
+function fcCategories(){return {dinner:'Dinner',lunch:'Lunch',side:'Side',breakfast:'Breakfast',dessert:'Dessert',other:'Other'};}
+function fcModal(content){const m=document.getElementById('modal');m.innerHTML='<div class="modal"><div class="modalbox fc-sheet"><button class="close" onclick="closeModal()" aria-label="Close">×</button>'+content+'</div></div>';m.classList.remove('hide');}
+function fcRefreshPanel(){const el=document.getElementById('family-cookbook');if(el)el.outerHTML=familyCookbookPanel();}
+function familyCookbookPanel(){
+ const entries=new Map((fcBook?.recipes||[]).map(r=>[r.id,{r,shared:true}]));
+ for(const r of fcDrafts)if(!entries.has(r.id))entries.set(r.id,{r,shared:false});
+ const cards=[...entries.values()].reverse().map(({r,shared})=>'<button class="fc-card" onclick="openFamilyRecipe(&quot;'+esc(r.id)+'&quot;)">'+(r.photo?'<img src="'+esc(fcPhoto(r.photo))+'" loading="lazy" alt="">':'<span class="fc-placeholder" aria-hidden="true">✳</span>')+'<span><strong>'+esc(r.name)+'</strong><small>By '+esc(r.author)+' · '+fcCategories()[r.category]+'</small><small>'+ (shared?'Family cookbook':'On this device · not shared')+'</small></span><span aria-hidden="true">›</span></button>').join('');
+ return '<section id="family-cookbook" class="panel fc-panel"><span class="eyebrow">RECIPES WORTH KEEPING</span><h3>Family cookbook</h3><p>Save the recipes you love, credit the cook, and share them with your family.</p><div class="fc-actions"><button class="btn" onclick="openFamilyRecipeEditor()">Create a recipe</button><button class="btn outline" onclick="openCookbookSharing()">'+(fcBook?'Invite family':'Create or join cookbook')+'</button>'+(fcBook?'<button class="link" onclick="refreshFamilyCookbook(true)">Refresh</button>':'')+'</div><p class="form-help">'+(fcBook?'Shared cookbook connected · '+fcBook.recipes.length+' shared recipes.':'Recipes stay on this device until you share them to a connected cookbook.')+'</p>'+(cards||'<p class="fc-empty">Start with a favorite family recipe. A photo is nice, but never required.</p>')+'</section>';
+}
+function openFamilyRecipeEditor(id=null){
+ if(fcBusy)return;
+ const original=id?fcFind(id):null;if(id&&!original)return;
+ const r=original||{name:'',author:localStorage.getItem(FC_AUTHOR)||'',category:'dinner',serves:4,time:'',notes:'',ingredients:[],steps:[],photo:''};
+ // Shared entries are preserved; editing makes a new version rather than overwriting another cook's recipe.
+ fcEditorId=original&&!fcBook?.recipes.some(x=>x.id===id)&&fcDrafts.some(x=>x.id===id)?id:null;
+ fcPhotoDraft=r.photo||'';fcPhotoTask=null;fcEditToken++;
+ fcModal('<span class="eyebrow">FAMILY COOKBOOK</span><h3>'+(original?'Edit a recipe':'Create a recipe')+'</h3><p>Write it the way you make it. You can use cups, tablespoons, pounds and ounces.</p><form class="household-form" id="fc-form" onsubmit="saveFamilyRecipe(event)"><label>Recipe name <input name="name" required maxlength="120" value="'+esc(r.name)+'" placeholder="Grandma’s chicken and noodles"></label><label>Created by <input name="author" required maxlength="80" value="'+esc(r.author)+'" placeholder="Grandma, Mom, or your name"></label><div class="form-pair"><label>Category <select name="category">'+Object.entries(fcCategories()).map(([k,v])=>'<option value="'+k+'" '+(r.category===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Original servings <input name="serves" type="number" min="1" max="100" required value="'+r.serves+'"></label></div><label>Prep / cook time <input name="time" maxlength="60" value="'+esc(r.time)+'" placeholder="45 minutes (optional)"></label><label>Ingredients — one per line <textarea name="ingredients" required rows="7" maxlength="15000" placeholder="2 cups flour&#10;1 tsp salt">'+esc(r.ingredients.join('\n'))+'</textarea></label><label>Directions — one step per line <textarea name="steps" required rows="6" maxlength="15000" placeholder="Preheat the oven to 350°F.">'+esc(r.steps.join('\n'))+'</textarea></label><label>Family tips or story (optional) <textarea name="notes" rows="3" maxlength="1200">'+esc(r.notes)+'</textarea></label><div class="fc-photo-area"><h4>Add a picture?</h4><p>Take a photo of the finished dish or choose one from your phone. Optional.</p><input type="file" id="fc-photo-input" accept="image/*" aria-label="Choose recipe photo" onchange="chooseFamilyRecipePhoto(this)"><div id="fc-photo-preview">'+(fcPhotoDraft?'<img src="'+esc(fcPhotoDraft)+'" alt="Recipe photo preview">':'')+'</div><button class="link" type="button" onclick="clearFamilyRecipePhoto()">Remove photo / skip</button><p id="fc-photo-status" role="status"></p></div><button type="submit" class="btn">Save recipe</button><p class="form-help">Saving is private to this device. You can share it with the family after reviewing it. Only share photos you have permission to share.</p></form>');
+}
+function clearFamilyRecipePhoto(){fcEditToken++;fcPhotoTask=null;fcPhotoDraft='';const input=document.getElementById('fc-photo-input'),p=document.getElementById('fc-photo-preview'),s=document.getElementById('fc-photo-status');if(input)input.value='';if(p)p.innerHTML='';if(s)s.textContent='No photo selected.';}
+async function chooseFamilyRecipePhoto(input){
+ const file=input.files?.[0];if(!file)return;
+ const token=++fcEditToken,status=document.getElementById('fc-photo-status');
+ if(!file.type.startsWith('image/')||file.size>20000000){if(status)status.textContent='Choose an image under 20 MB, or save without a photo.';return;}
+ if(status)status.textContent='Preparing picture…';
+ const task=(async()=>{let url;try{
+  url=URL.createObjectURL(file);const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});
+  const canvas=document.createElement('canvas');let size=640,encoded='';
+  for(const dim of [640,480,360,240]){size=dim;const scale=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight));canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);for(const q of [.78,.62,.45]){encoded=canvas.toDataURL('image/jpeg',q);if(fcPhoto(encoded))break;}if(fcPhoto(encoded))break;}
+  if(!fcPhoto(encoded))throw Error('Picture too large.');
+  if(token===fcEditToken&&document.getElementById('fc-form')){fcPhotoDraft=encoded;document.getElementById('fc-photo-preview').innerHTML='<img src="'+esc(encoded)+'" alt="Recipe photo preview">';if(status)status.textContent='Photo ready.';}
+ }catch{if(token===fcEditToken&&status)status.textContent='Could not open this picture. Choose a JPEG or save without a picture.';}
+ finally{if(url)URL.revokeObjectURL(url);}})();fcPhotoTask=task;await task;if(fcPhotoTask===task)fcPhotoTask=null;
+}
+async function saveFamilyRecipe(event){
+ event.preventDefault();if(fcBusy)return;const form=event.currentTarget,token=fcEditToken;
+ if(fcPhotoTask)await fcPhotoTask;if(token!==fcEditToken||document.getElementById('fc-form')!==form)return;
+ const f=new FormData(form),get=k=>String(f.get(k)||'').trim(),lines=k=>get(k).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const r={id:fcEditorId||crypto.randomUUID(),name:get('name'),author:get('author'),category:get('category'),serves:Number(get('serves')),time:get('time')||'Not specified',notes:get('notes'),ingredients:lines('ingredients'),steps:lines('steps'),photo:fcPhoto(fcPhotoDraft)};
+ if(!fcValid(r)){showToast('Check the recipe name, creator, servings, ingredients and directions.');return;}
+ try{fcSaveDrafts([...fcDrafts.filter(x=>x.id!==r.id),r]);try{localStorage.setItem(FC_AUTHOR,r.author);}catch{}fcRefreshPanel();openFamilyRecipe(r.id);showToast('Recipe saved on this device.');}catch(e){showToast('Could not save: device storage or cookbook limit reached.');}
+}
+function openFamilyRecipe(id){
+ const r=fcFind(id);if(!r)return;const shared=!!fcBook?.recipes.some(x=>x.id===id),active=!!localStorage.getItem(STORAGE_KEY);
+ fcModal('<span class="eyebrow">'+esc(fcCategories()[r.category])+' · FAMILY RECIPE</span><h3>'+esc(r.name)+'</h3><p class="fc-byline">Created by '+esc(r.author)+' · Serves '+r.serves+' · '+esc(r.time)+'</p>'+(r.photo?'<img class="fc-detail-photo" src="'+esc(fcPhoto(r.photo))+'" alt="Recipe photo">':'')+'<h4>Ingredients</h4><ul>'+r.ingredients.map(x=>'<li>'+esc(usMeasures(x))+'</li>').join('')+'</ul><h4>Directions</h4><ol>'+r.steps.map(x=>'<li>'+esc(usMeasures(x))+'</li>').join('')+'</ol>'+(r.notes?'<h4>Family notes</h4><p class="fc-notes">'+esc(r.notes)+'</p>':'')+'<div class="fc-actions"><button class="btn outline" onclick="openFamilyRecipeEditor(&quot;'+id+'&quot;)">'+(shared?'Make a variation':'Edit recipe')+'</button>'+(!shared?'<button class="btn" onclick="publishFamilyRecipe(&quot;'+id+'&quot;)">Share with family</button>':'')+'</div><p class="form-help">'+(shared?'Shared with this cookbook. Editing creates a new version.':'Not shared yet.')+'</p>'+((r.category==='dinner'||r.category==='lunch')&&active?'<form class="household-form" onsubmit="planFamilyRecipe(event,&quot;'+id+'&quot;)"><label>Replace a planned '+r.category+' <select name="slot" required>'+((r.category==='dinner'?meals.map(m=>m.name):lunchSelection.map(i=>allLunches[i][0])).map((n,i)=>'<option value="'+i+'">'+esc(n)+'</option>').join(''))+'</select></label><button class="btn" type="submit">Use in this week’s plan</button><p class="form-help">Ingredients scale to your household. Review amounts and allergies; nutrition is estimated and may be incomplete.</p></form>':'<p class="form-help">'+((r.category==='dinner'||r.category==='lunch')?'Start a weekly plan to add this recipe to it.':'Keep this recipe in your cookbook to use whenever you like.')+'</p>')+'<p id="fc-status" role="status"></p>');
+}
+function planFamilyRecipe(event,id){
+ event.preventDefault();const r=fcFind(id),i=Number(new FormData(event.currentTarget).get('slot'));if(!r||!localStorage.getItem(STORAGE_KEY)||!Number.isInteger(i)||i<0||!['dinner','lunch'].includes(r.category))return;
+ const count=r.category==='dinner'?7:4,scaled=r.ingredients.map(x=>scaleIngredient(x,count/r.serves));
+ if(scaled.some(x=>x.needsReview)&&!confirm('Some quantities could not be scaled automatically. Review the ingredients before shopping. Continue?'))return;
+ if(r.category==='dinner'){
+  if(!meals[i]||meals.some((m,j)=>j!==i&&m.familyRecipeId===id))return;
+  if(!confirm('Replace '+meals[i].name+' with '+r.name+'? Review ingredients and any allergies. Existing sides and additions stay.'))return;
+  const recipe={name:r.name,author:r.author,familyRecipeId:r.id,category:'dinner',desc:'Family recipe by '+r.author+(r.notes?' · '+r.notes:''),cuisine:'FAMILY RECIPE',time:r.time,img:'',tags:[],ingredients:scaled.map(x=>x.line),steps:[...r.steps],serves:7,imported:true,nutrition:{},nutritionPartial:true};
+  smartSwapSession={index:i,original:meals[i],choices:[{recipe}]};applySmartSwap(0);
+ }else{
+  if(i>=lunchSelection.length||!confirm('Replace '+allLunches[lunchSelection[i]][0]+' with '+r.name+'? Review ingredients and allergies.'))return;
+  const entry={name:r.name,desc:'Family recipe by '+r.author,time:r.time,serves:4,ingredients:scaled.map(x=>x.line),steps:[...r.steps],img:''};
+  if(!validResearchRecipe(entry,false)){showToast('This lunch is too long for the meal planner. Use it directly from the cookbook.');return;}
+  const ids=registerResearchLunches([entry]);if(!ids||lunchSelection.includes(ids[0])){showToast('Lunch could not be added or is already planned.');return;}
+  const before=new Map(shoppingItems().map(x=>[x.key,x]));lunchSelection[i]=ids[0];delete lunchDone[i];resetChangedGroceries(before);persistState();closeModal();render();showToast('Lunch replaced. Groceries and nutrition updated.');
+ }
+}
+async function fcKey(key){return syncDigest('family-fuel-cookbook-v1:'+key);}
+async function fcSeal(items,key){fcList(items);const raw=JSON.stringify({schema:1,recipes:items}),iv=crypto.getRandomValues(new Uint8Array(12)),bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},await syncCryptoKey(await fcKey(key)),new TextEncoder().encode(raw));const sealed=syncB64(iv)+'.'+syncB64(bytes);if(sealed.length>1900000)throw Error('Cookbook storage limit reached.');return sealed;}
+async function fcOpen(sealed,key){
+ if(typeof sealed!=='string'||sealed.length>2000000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(sealed))throw Error('Invalid cookbook response.');
+ const [a,b]=sealed.split('.'),iv=syncUnB64(a);if(iv.length!==12)throw Error('Invalid cookbook response.');
+ const raw=new TextDecoder('utf-8',{fatal:true}).decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},await syncCryptoKey(await fcKey(key)),syncUnB64(b))),data=JSON.parse(raw);
+ if(data.schema!==1)throw Error('Invalid cookbook format.');return fcList(data.recipes);
+}
+async function fcRemote(key){const remote=await syncRequest('read',await fcKey(key));return {key,revision:remote.revision,recipes:await fcOpen(remote.sealed,key)};}
+function fcStatus(message){const el=document.getElementById('fc-status');if(el)el.textContent=message;showToast(message);}
+function openCookbookSharing(){
+ const content=fcBook?'<p>Anyone with this invitation code can read and contribute to this cookbook. Share it only with your family. It does not grant access to your household plan or pantry.</p><label>Private cookbook code <textarea readonly rows="3" id="fc-invite">'+esc(fcBook.key)+'</textarea></label><button class="btn" onclick="copyCookbookInvite()">Copy invitation code</button><button class="btn outline" onclick="refreshFamilyCookbook(true)">Refresh cookbook</button><button class="link" onclick="disconnectFamilyCookbook()">Disconnect this device</button>':'<p>Create one private cookbook for your family, or join the one a relative already created. Each household keeps its own plans and grocery lists.</p><button class="btn" onclick="createFamilyCookbook()">Create family cookbook</button><form class="household-form" onsubmit="joinFamilyCookbook(event)"><label>Already have an invitation code? <input name="key" required maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the private code"></label><button class="btn outline" type="submit">Join cookbook</button></form>';
+ fcModal('<span class="eyebrow">PRIVATE FAMILY SHARING</span><h3>'+ (fcBook?'Invite your family':'Share a family cookbook')+'</h3>'+content+'<p class="form-help">Recipe text, names and photos are encrypted before upload. Creator names are self-entered, not verified identities. Keep the code safe; anyone with it can access the cookbook.</p><p id="fc-status" role="status"></p>');
+}
+async function copyCookbookInvite(){if(!fcBook)return;try{await navigator.clipboard.writeText(fcBook.key);fcStatus('Invitation code copied. Send it privately to your family.');}catch{const el=document.getElementById('fc-invite');if(el){el.focus();el.select();}fcStatus('Select and copy the invitation code.');}}
+async function createFamilyCookbook(){
+ if(fcBusy||fcBook)return;fcBusy=true;try{const key=syncRandomKey(),res=await syncRequest('create',await fcKey(key),{sealed:await fcSeal([],key)});fcSaveBook({key,revision:res.revision,recipes:[]});fcRefreshPanel();openCookbookSharing();fcStatus('Cookbook created. Copy the invitation code to share.');}catch{fcStatus('Could not create a cookbook. The free storage pilot may be full or temporarily unavailable.');}finally{fcBusy=false;}
+}
+async function joinFamilyCookbook(event){
+ event.preventDefault();if(fcBusy||fcBook)return;const key=String(new FormData(event.currentTarget).get('key')||'').trim().toLowerCase();if(!/^[0-9a-f]{64}$/.test(key)){fcStatus('Check the invitation code.');return;}
+ fcBusy=true;try{fcSaveBook(await fcRemote(key));fcRefreshPanel();openCookbookSharing();fcStatus('Family cookbook connected.');}catch{fcStatus('Could not join. Check the code, internet connection and available storage.');}finally{fcBusy=false;}
+}
+async function refreshFamilyCookbook(manual=false){
+ if(!fcBook||fcBusy)return;fcBusy=true;const key=fcBook.key;try{const remote=await fcRemote(key);if(fcBook?.key===key&&remote.revision>=fcBook.revision){fcSaveBook(remote);fcRefreshPanel();}if(manual)fcStatus('Family cookbook refreshed.');}catch{if(manual)fcStatus('Could not refresh. Your cached recipes are still available.');}finally{fcBusy=false;}
+}
+async function publishFamilyRecipe(id){
+ if(fcBusy)return;const r=fcDrafts.find(x=>x.id===id);if(!r)return;if(!fcBook){openCookbookSharing();fcStatus('Create or join the family cookbook, then open your saved recipe and share it.');return;}
+ if(!confirm('Share '+r.name+' and its creator name'+(r.photo?' and picture':'')+' with everyone who has the cookbook code?'))return;
+ fcBusy=true;const key=fcBook.key;try{
+  for(let attempt=0;attempt<2;attempt++){
+   const latest=await fcRemote(key),existing=latest.recipes.find(x=>x.id===id);
+   if(existing){if(JSON.stringify(existing)!==JSON.stringify(r))throw Error('A different version already exists. Save a variation instead.');fcSaveBook(latest);break;}
+   const recipes=[...latest.recipes,r];
+   try{const res=await syncRequest('write',await fcKey(key),{revision:latest.revision,sealed:await fcSeal(recipes,key)});fcSaveBook({key,revision:res.revision,recipes});break;}catch(e){if(e.status!==409||attempt===1)throw e;}
+  }
+  fcRefreshPanel();openFamilyRecipe(id);fcStatus('Recipe shared with your family.');
+ }catch(e){fcStatus('Could not share. Your saved recipe is safe on this device. '+(e.status===409?'Another cook made changes; refresh and try again.':'The cookbook may be full or unavailable.'));}finally{fcBusy=false;}
+}
+function disconnectFamilyCookbook(){if(fcBusy||!fcBook||!confirm('Disconnect this device from the shared cookbook? Local drafts remain. Shared recipes can be recovered by joining again with the code.'))return;localStorage.removeItem(FC_BOOK);fcBook=null;fcRefreshPanel();openCookbookSharing();}
+
 restoreResearchLunches();
 applyHouseholdStore();
 loadState();
@@ -6655,7 +6793,7 @@ if (!refreshWeeklyDraft()) render();
 readEmailLink();
 fetchWeeklySales();fetchResearchPlan();if(syncMeta?.revision>0)syncNow();
 if(calendarMeta?.revision>0)void publishDinnerCalendar(false);
-window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();fetchResearchPlan();syncNow();});
+window.addEventListener('focus', () => {refreshWeeklyDraft();fetchWeeklySales();fetchResearchPlan();syncNow();if(current==='recipes')refreshFamilyCookbook();});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {refreshWeeklyDraft();fetchResearchPlan();syncNow();}
 });
